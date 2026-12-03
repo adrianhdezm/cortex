@@ -155,3 +155,18 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# --- cortex ---
+# React Router build output and generated route types
+build/
+.react-router/
+
+# Vitest browser mode and Playwright output
+.vitest/
+test-results/
+playwright-report/
+
+.DS_Store
+
+# Postgres data, bind-mounted by docker-compose.yml
+server/db/data/
