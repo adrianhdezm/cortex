@@ -1,0 +1,8 @@
+{
+  // Solution file: no compiler options, except `paths`, which the shadcn CLI reads from here.
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }, { "path": "./tsconfig.test.json" }],
+  "compilerOptions": {
+    "paths": { "~/*": ["./app/*"] }
+  }
+}
