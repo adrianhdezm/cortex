@@ -170,6 +170,30 @@ function codexSteps({ input }: CodexRequest): Step[] {
   });
 }
 
+/** An item of a request that a subagent, or the agent that started it, can have besides. */
+interface CodexItem {
+  readonly type: string;
+  readonly role?: string;
+  readonly author?: string;
+  readonly content?: readonly { readonly text?: string; readonly encrypted_content?: string }[];
+}
+
+/** A request with what a subagent is asked as a message of the user's, and what came of starting one as what a command gave. */
+function withSubagents({ input, ...request }: CodexRequest): CodexRequest {
+  const items = input as readonly CodexItem[];
+  return {
+    ...request,
+    input: items.map((item) => {
+      if (item.type === 'function_call_output') {
+        return { ...item, type: 'custom_tool_call_output' };
+      }
+      // Codex gives the model what the agent that started it says to a subagent apart from who says it.
+      const text = item.content?.map((part) => part.encrypted_content ?? '').join('');
+      return item.type === 'agent_message' && item.author === '/root' ? { type: 'message', role: 'user', content: [{ text }] } : item;
+    })
+  };
+}
+
 async function answerCodex(request: CodexRequest, res: ServerResponse, send: Send): Promise<void> {
   const textOf = ({ content = [] }: CodexRequest['input'][number]): string => content.map(({ text = '' }) => text).join('\n');
   const all = request.input.map(textOf).join('\n');
@@ -178,7 +202,7 @@ async function answerCodex(request: CodexRequest, res: ServerResponse, send: Sen
   const called = calledIn(sinceReply.map(textOf).join('\n'));
   const servers = serversIn([], all);
   const asked = { model: request.model, effort: request.reasoning?.effort, skills: skillsIn(all), called, servers };
-  const answer = answerToSteps(codexSteps(request), asked);
+  const answer = answerToSteps(codexSteps(withSubagents(request)), asked);
   const id = randomUUID();
   send('response.created', { response: { id: `resp_${id}` } });
   if (answer.type === 'text') {
@@ -188,8 +212,12 @@ async function answerCodex(request: CodexRequest, res: ServerResponse, send: Sen
       send('response.output_text.delta', { item_id: item.id, delta });
     });
     send('response.output_item.done', { item: { ...item, content: [{ type: 'output_text', text: answer.pieces.join('') }] } });
+  } else if (answer.type === 'call' && answer.server === 'collaboration') {
+    // Codex's own tools for subagents, which its model calls as they are.
+    const call = { namespace: answer.server, name: answer.tool, arguments: answer.input };
+    send('response.output_item.done', { item: { type: 'function_call', id: `fc_${id}`, call_id: `call_${id}`, ...call } });
   } else {
-    // Codex gives its model one tool, which runs JavaScript that calls the others. It waits for a command as long as it is told to.
+    // Codex gives its model one tool for the rest, which runs JavaScript that calls the others. It waits for a command as long as it is told to.
     const call =
       answer.type === 'call'
         ? `mcp__${answer.server.replaceAll('-', '_')}__${answer.tool}(${answer.input})`

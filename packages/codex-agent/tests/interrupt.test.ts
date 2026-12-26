@@ -118,6 +118,61 @@ describe('query, interrupted', () => {
     expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
   });
 
+  it('stops the subagent that works for the turn, with the command it runs', async () => {
+    // Arrange
+    const { prompt, running, events, done } = start(folder);
+    prompt.push('hang with a busy helper');
+    await vi.waitFor(() => {
+      expect(events.map(({ method }) => method)).toContain('item/started');
+    });
+
+    // Act
+    const interrupted = await running.interrupt();
+    await vi.waitFor(() => {
+      expect(events.filter(({ method }) => method === 'turn/completed')).toHaveLength(2);
+      expect(events.filter(({ method }) => method === 'item/completed')).toHaveLength(1);
+    });
+    prompt.close();
+    await done;
+
+    // Assert
+    const [root, helper] = events.flatMap((event) =>
+      event.method === 'turn/started' ? [{ threadId: event.params.threadId, turnId: event.params.turn.id }] : []
+    );
+    expect(interrupted).toEqual({ commandErrors: [] });
+    expect(requests('turn/interrupt').map(({ params }) => params)).toEqual([root, helper]);
+    expect(requests('thread/backgroundTerminals/terminate')).toMatchObject([{ params: { threadId: helper?.threadId } }]);
+  });
+
+  it('ends a command that a subagent left running in the turn, and asks nothing of the subagent, which is done', async () => {
+    const { prompt, running, done, turnsEnded } = start(folder);
+    prompt.push('hang with a leaving helper');
+    await turnsEnded(1);
+
+    const interrupted = await running.interrupt();
+    prompt.close();
+    await done;
+
+    expect(interrupted).toEqual({ commandErrors: [] });
+    expect(requests('turn/interrupt')).toHaveLength(1);
+    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
+  });
+
+  it('says that it could not stop a subagent, and ends its command all the same', async () => {
+    const { prompt, running, events, done } = start(folder);
+    prompt.push('hang with a stuck helper');
+    await vi.waitFor(() => {
+      expect(events.map(({ method }) => method)).toContain('item/started');
+    });
+
+    const interrupted = await running.interrupt();
+    prompt.close();
+    await done;
+
+    expect(interrupted.commandErrors).toMatchObject([{ method: 'turn/interrupt' }]);
+    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
+  });
+
   it('says which commands of a stopped turn it could not end, and goes on', async () => {
     // Arrange
     const { prompt, running, events, done, turnsEnded } = start(folder);

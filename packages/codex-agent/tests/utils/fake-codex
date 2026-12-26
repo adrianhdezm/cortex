@@ -9,6 +9,9 @@
 // with OpenAI, and is refused when resumed for another provider, and one with `stranded-` is from a provider that is gone. A thread
 // is forked for the same reasons or not, and has no turn whose id starts with `missing-`.
 //
+// One with `helper` has a subagent work for it first, in a thread and a turn of its own. A `busy helper` runs a command until it is
+// interrupted, which a `stuck helper` refuses, and a `leaving helper` leaves one running; as with Codex, interrupting the turn it works for leaves it at work.
+//
 // As Codex, it refuses to interrupt a turn that has not begun, which one with `late` does a while after its start was answered.
 // It takes a message into the turn under way, with `turn/steer`, and refuses one for any other; a turn that says `ends when steered`
 // ends as one comes, which it then refuses, as Codex does one that comes just after a turn.
@@ -63,6 +66,8 @@ let activeTurn;
 let hanging;
 /** The commands that run on after their turn, by the id of their process. */
 const sleeping = new Map();
+/** The turns of subagents that wait to be interrupted, by their ids. */
+const helping = new Map();
 let nextProcess = 1;
 let hasExperimentalApi = false;
 /** Answers the client gave to this fake's own requests, by id. */
@@ -70,7 +75,7 @@ const answered = new Map();
 let nextServerRequest = 0;
 
 const threadOf = (id, forkedFromId = null) => ({ id, forkedFromId, turns: [], cwd: process.cwd() });
-const turnOf = (id, status, error = null) => ({ id, items: [], status, error, clientTurnId: null, rootTurnId: id });
+const turnOf = (id, status, error = null, rootTurnId = id) => ({ id, items: [], status, error, clientTurnId: null, rootTurnId });
 
 function complete(turnId, status, error) {
   activeTurn = undefined;
@@ -92,32 +97,32 @@ function addTokens(turnId) {
   notify('thread/tokenUsage/updated', { threadId: thread.id, turnId, tokenUsage: { total: { ...total }, last, modelContextWindow: null } });
 }
 
-function item(turnId, started, completed) {
+function item(turnId, started, completed, threadId = thread.id) {
   if (started) {
-    notify('item/started', { threadId: thread.id, turnId, item: started, startedAtMs: Date.now() });
+    notify('item/started', { threadId, turnId, item: started, startedAtMs: Date.now() });
   }
-  notify('item/completed', { threadId: thread.id, turnId, item: completed, completedAtMs: Date.now() });
+  notify('item/completed', { threadId, turnId, item: completed, completedAtMs: Date.now() });
 }
 
-function startSleep(turnId, isStubborn) {
+function startSleep(turnId, isStubborn, threadId = thread.id) {
   const processId = String(nextProcess++);
   const command = { id: `s${processId}`, type: 'commandExecution', command: 'sleep 60', processId, exitCode: null, status: 'inProgress' };
-  sleeping.set(processId, { turnId, command, isStubborn });
-  notify('item/started', { threadId: thread.id, turnId, item: command, startedAtMs: Date.now() });
+  sleeping.set(processId, { threadId, turnId, command, isStubborn });
+  notify('item/started', { threadId, turnId, item: command, startedAtMs: Date.now() });
 }
 
-function terminate({ processId }) {
+function terminate({ threadId, processId }) {
   if (!hasExperimentalApi) {
     return { error: { code: -32600, message: 'thread/backgroundTerminals/terminate requires experimentalApi capability' } };
   }
-  const found = sleeping.get(processId);
+  const found = sleeping.get(processId)?.threadId === threadId ? sleeping.get(processId) : undefined;
   if (found?.isStubborn) {
     return { error: { code: -32603, message: 'the command could not be terminated' } };
   }
   if (found) {
     sleeping.delete(processId);
     // Said of the turn that started it, over as that is by now.
-    setImmediate(() => item(found.turnId, null, { ...found.command, exitCode: -1, status: 'failed' }));
+    setImmediate(() => item(found.turnId, null, { ...found.command, exitCode: -1, status: 'failed' }, threadId));
   }
   return { result: { terminated: found !== undefined } };
 }
@@ -131,6 +136,34 @@ async function ask(method, params) {
   return answered.get(id);
 }
 
+function help(rootTurnId, text) {
+  const [threadId, turnId] = [`thread-${randomUUID()}`, `turn-${randomUUID()}`];
+  const end = (status) => notify('turn/completed', { threadId, turn: turnOf(turnId, status, null, rootTurnId) });
+  notify('turn/started', { threadId, turn: turnOf(turnId, 'inProgress', null, rootTurnId) });
+  if (text.includes('busy') || text.includes('stuck')) {
+    startSleep(turnId, false, threadId);
+    helping.set(turnId, { end, isStuck: text.includes('stuck') });
+    return;
+  }
+  if (text.includes('leaving')) {
+    startSleep(turnId, false, threadId);
+  }
+  const message = { id: 'm1', type: 'agentMessage', text: '', phase: null };
+  notify('item/started', { threadId, turnId, item: message, startedAtMs: Date.now() });
+  notify('item/agentMessage/delta', { threadId, turnId, itemId: 'm1', delta: 'I helped' });
+  item(turnId, null, { ...message, text: 'I helped' }, threadId);
+  const last = {
+    totalTokens: 1007,
+    inputTokens: 1000,
+    cachedInputTokens: 0,
+    cacheWriteInputTokens: 0,
+    outputTokens: 7,
+    reasoningOutputTokens: 0
+  };
+  notify('thread/tokenUsage/updated', { threadId, turnId, tokenUsage: { total: last, last, modelContextWindow: null } });
+  end('completed');
+}
+
 async function runTurn(turnId, text) {
   const threadId = thread.id;
   activeTurn = turnId;
@@ -138,6 +171,9 @@ async function runTurn(turnId, text) {
   if (text.includes('crash')) {
     process.stderr.write('the fake crashed\n');
     process.exit(3);
+  }
+  if (text.includes('helper')) {
+    help(turnId, text);
   }
   if (text.includes('sleep')) {
     startSleep(turnId, text.includes('stubborn'));
@@ -238,6 +274,15 @@ const handlers = {
     return { result: { turn: turnOf(turnId, 'inProgress') } };
   },
   'turn/interrupt': ({ turnId }) => {
+    const helper = helping.get(turnId);
+    if (helper?.isStuck) {
+      return { error: { code: -32603, message: 'the subagent could not be interrupted' } };
+    }
+    if (helper) {
+      helping.delete(turnId);
+      setImmediate(() => helper.end('interrupted'));
+      return { result: {} };
+    }
     if (activeTurn !== turnId) {
       return { error: { code: -32600, message: 'no active turn to interrupt' } };
     }

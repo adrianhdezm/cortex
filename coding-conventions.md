@@ -883,12 +883,16 @@ Boundaries, enforced in the package's `eslint.config.js`:
   thread's next turn then runs on. A rewind to such a message forgets the session, as to any with no state before it: nothing says
   where the session was in the middle of a turn.
 - **Stopping is not closing**: `interrupt` ends the turn and what it runs, and the agent goes on with the next message. Codex leaves
-  the commands of an interrupted turn running, so `@cortex/codex-agent` ends each of them; one that an earlier turn left running stays.
+  the commands of an interrupted turn running, and the subagents that work for it, so `@cortex/codex-agent` ends each of them; one that an
+  earlier turn left running stays.
   Neither SDK stops a turn that has not begun: Codex refuses before its `turn/started`, and Claude's drops it before its `init`. So
   a session's `interrupt` is only for a turn under way, and the harness machine keeps a stop asked for in `starting` until the turn
   begins, for both alike. `tests/unit/harness/actors/harness.actor.test.ts` holds that to the real Claude Agent SDK and to Codex.
   An agent that has not ended its turn `INTERRUPT_TIMEOUT_MS` after a stop may never: the thread ends its harness, keeps what it
   wrote, and says so; the next message starts it again.
+- **A subagent of Codex has a thread of its own, whose events come with the thread's**, on the same connection. So whatever reads the
+  events of `@cortex/codex-agent` looks at their `threadId`: a subagent's turn neither starts nor ends one of the thread's, and what it
+  says and does is not shown. Its tokens count for the turn.
 - **A command can outlive its turn**, and Codex says when it ends. That belongs to no turn: the reader leaves it out, and a
   `tool_finished` never makes a thread `working`, as no `turn_ended` would follow.
 - **A new tool goes in `TOOLS`**, in `claude.constants.ts`, with the input that sums it up in the client's `helpers/tool-call.helper.ts` and its icon in

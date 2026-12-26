@@ -112,6 +112,28 @@ describe('query', () => {
     expect(events.filter(({ method }) => method === 'turn/completed')).toHaveLength(1);
   });
 
+  it('takes the turn of a subagent for none of the thread’s: a message goes to the turn under way after it has ended', async () => {
+    // Arrange
+    const { prompt, running, events, done, turnsEnded } = start(folder);
+    prompt.push('hang with a helper');
+    await turnsEnded(1);
+
+    // Act
+    prompt.push('next');
+    await vi.waitFor(() => {
+      expect(requests('turn/steer')).toHaveLength(1);
+    });
+    await running.interrupt();
+    await turnsEnded(2);
+    prompt.close();
+    await done;
+
+    // Assert
+    const [root] = events.flatMap((event) => (event.method === 'turn/started' ? [event.params.turn.id] : []));
+    expect(requests('turn/steer')[0]?.params?.expectedTurnId).toBe(root);
+    expect(requests('turn/start')).toHaveLength(1);
+  });
+
   it('starts a turn with a message that the turn under way did not take, as it ended meanwhile', async () => {
     // Arrange
     const { prompt, events, done, turnsEnded } = start(folder);

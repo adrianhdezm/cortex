@@ -5,7 +5,7 @@ import type { ServerNotification } from './generated/ServerNotification.ts';
 import type { CodexEvent, Interrupted, QueryInput, QueryOptions } from './query-options.ts';
 import { open, processFor, toUserInput } from './query-setup.ts';
 import { RunningCommands } from './running-commands.ts';
-import { TurnTracker } from './turn-tracker.ts';
+import { type SubagentTurn, TurnTracker } from './turn-tracker.ts';
 
 type Item =
   | { readonly type: 'event'; readonly event: ServerNotification }
@@ -49,6 +49,7 @@ export class CodexQuery {
     try {
       const started = await open(server, this.#options);
       this.#threadId = started.thread.id;
+      this.#turns.follow(started.thread.id);
       yield { method: 'query/started', params: started };
       void this.#pump(server, started.thread.id);
       yield* this.#notifications();
@@ -109,17 +110,31 @@ export class CodexQuery {
       }
       return NOTHING_LEFT;
     }
-    return this.#endCommands(server, { threadId, turnId });
+    const subagentTurns = this.#turns.subagentTurnsOf(turnId);
+    const stopped = await Promise.allSettled(
+      subagentTurns.filter(({ isOver }) => !isOver).map((turn) => this.#interruptSubagent(server, turn))
+    );
+    const ended = await this.#endCommands(server, [turnId, ...subagentTurns.map((turn) => turn.turnId)]);
+    const reasons = [...stopped, ...ended].flatMap((outcome): unknown[] => (outcome.status === 'rejected' ? [outcome.reason] : []));
+    return { commandErrors: reasons.map((reason) => (reason instanceof Error ? reason : new Error(String(reason)))) };
   }
 
-  /** Ends the commands of a turn that was interrupted, which Codex leaves running. Not with `clean`, which ends those of every turn. */
-  async #endCommands(server: AppServer, { threadId, turnId }: { threadId: string; turnId: string }): Promise<Interrupted> {
-    const processes = this.#commands.processesOf(turnId);
-    const outcomes = await Promise.allSettled(
-      processes.map((processId) => server.request('thread/backgroundTerminals/terminate', { threadId, processId }))
-    );
-    const reasons = outcomes.flatMap((outcome): unknown[] => (outcome.status === 'rejected' ? [outcome.reason] : []));
-    return { commandErrors: reasons.map((reason) => (reason instanceof Error ? reason : new Error(String(reason)))) };
+  /** Stops a subagent that works for a turn that was interrupted, which Codex leaves at work. */
+  async #interruptSubagent(server: AppServer, { threadId, turnId }: SubagentTurn): Promise<void> {
+    try {
+      await server.request('turn/interrupt', { threadId, turnId });
+    } catch (err) {
+      // As above.
+      if (!this.#turns.isOver(turnId)) {
+        throw err;
+      }
+    }
+  }
+
+  /** Ends the commands of turns that were interrupted, which Codex leaves running. Not with `clean`, which ends those of every turn. */
+  #endCommands(server: AppServer, turnIds: readonly string[]): Promise<PromiseSettledResult<unknown>[]> {
+    const processes = this.#commands.processesOf(turnIds);
+    return Promise.allSettled(processes.map((process) => server.request('thread/backgroundTerminals/terminate', { ...process })));
   }
 
   /** Asks for the turn of a message, and settles once it has begun. */

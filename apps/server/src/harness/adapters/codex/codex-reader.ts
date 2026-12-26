@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 import type { CodexEvent, Thread, Turn } from '@cortex/codex-agent';
+import type { TokenUsage } from '@cortex/protocol';
 
 import { NO_TOKENS } from '../../harness.constants.ts';
 import type { HarnessEvent } from '../../harness.interface.ts';
+import { sumTokens } from '../../helpers/token-sum.helper.ts';
 import { type SavedTokens, savedTokensSchema, tokensSince } from '../../helpers/token-usage.helper.ts';
 import { CodexItemReader } from './codex-item-reader.ts';
 import { OUTCOME } from './codex.constants.ts';
@@ -26,8 +28,12 @@ export type CodexResumeData = z.infer<typeof codexResumeDataSchema>;
  * Reads the events of one Codex session, across its turns, each reduced to what a thread shows of it. `resumed` is the thread the
  * session asked to continue: one with another id is a fork of it, which goes on from one of its turns with the tokens it had by then,
  * or has started in its place, as Codex no longer had it. Codex gives the tokens of the thread so far as it goes, and each turn is
- * given what it added, however it ended. `skillsNote` is what the session tells its thread of the agent's skills, which what
- * continues it says from then on.
+ * given what it added, however it ended.
+ *
+ * A subagent runs in a thread of its own, whose events come among these. None of what it says and does is the thread's, as with
+ * Claude, but for the tokens it takes: they are added to the turn under way, as Codex's count of the thread leaves them out.
+ *
+ * `skillsNote` is what the session tells its thread of the agent's skills, which what continues it says from then on.
  */
 export class CodexEventReader {
   readonly #skillsNote: string;
@@ -35,6 +41,8 @@ export class CodexEventReader {
   #lastTurnId: string | undefined;
   #tokensSoFar: SavedTokens;
   #latestTotal: SavedTokens;
+  /** What subagents took since the last turn ended. */
+  #subagentTokens: TokenUsage = NO_TOKENS;
   #turnStartedAt = Date.now();
   #items = new CodexItemReader();
   /** The turns that are over. Codex still says when a command that one left running ends, which is part of no turn by then. */
@@ -49,6 +57,10 @@ export class CodexEventReader {
   }
 
   read(event: CodexEvent): HarnessEvent[] {
+    if ('threadId' in event.params && event.params.threadId !== this.#threadId) {
+      this.#countSubagent(event);
+      return [];
+    }
     switch (event.method) {
       case 'query/started':
         return this.#readThreadStarted(event.params.thread, event.params.resumeError !== null);
@@ -81,6 +93,13 @@ export class CodexEventReader {
     }
   }
 
+  #countSubagent(event: CodexEvent): void {
+    if (event.method === 'thread/tokenUsage/updated') {
+      const { inputTokens, cachedInputTokens, cacheWriteInputTokens, outputTokens } = event.params.tokenUsage.last;
+      this.#subagentTokens = sumTokens(this.#subagentTokens, { inputTokens, cachedInputTokens, cacheWriteInputTokens, outputTokens });
+    }
+  }
+
   #resumableFrom(id: string): HarnessEvent {
     const lastTurnId = this.#lastTurnId;
     const data = {
@@ -110,8 +129,9 @@ export class CodexEventReader {
 
   /** Why a turn failed comes as the last thing said, as Claude gives it: so it is kept with the thread. */
   #readTurnCompleted({ status, error }: Turn): HarnessEvent[] {
-    const tokens = tokensSince(this.#tokensSoFar, this.#latestTotal);
+    const tokens = sumTokens(tokensSince(this.#tokensSoFar, this.#latestTotal), this.#subagentTokens);
     this.#tokensSoFar = this.#latestTotal;
+    this.#subagentTokens = NO_TOKENS;
     const outcome = status === 'inProgress' ? 'completed' : OUTCOME[status];
     const reason: HarnessEvent[] =
       outcome === 'failed' && error && error.message.trim() !== '' ? [{ type: 'text', text: error.message }] : [];
