@@ -79,6 +79,19 @@ describe('claude-options', () => {
     expect(options.sandbox?.filesystem?.denyRead).toEqual(['/app/.env']);
   });
 
+  it('lets it read its own folder, what of its thread it is given, its skills and the programs, and closes the rest', () => {
+    const { settings, sandbox } = claudeOptionsIn(
+      { cwd, readPaths: ['/app/data/workspace/.files/a'], skillsFolder: '/app/skills/a/cortex' },
+      { privatePaths, closedFolders: ['/app/data/workspace'], readPaths: ['/home/me/.nvm'] },
+      profile
+    );
+
+    const given = ['/app/data/workspace/.files/a', '/app/skills/a/cortex', '/home/me/.nvm'];
+    expect(settings).toMatchObject({ permissions: { blockReadsOutsideWorkingDirectories: true } });
+    expect(settings).toHaveProperty('permissions.blockReadsExemptPaths', expect.arrayContaining(['/tmp', ...given]));
+    expect(sandbox?.filesystem).toMatchObject({ denyRead: ['/app/.env', '/app/data/workspace'], allowRead: [cwd, ...given] });
+  });
+
   it('has no skills, and no tool for them, for an agent without any, and says so: a session it continues may have had some', () => {
     expect(options.tools).not.toContain('Skill');
     expect(options).not.toHaveProperty('plugins');

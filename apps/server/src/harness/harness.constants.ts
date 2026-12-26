@@ -29,6 +29,56 @@ export const SANDBOX_VARIABLES = {
 };
 
 /**
+ * Where programs, and what they need to run, are in the home folder, which is otherwise closed to agents: from there. None of it is
+ * to have a login in it, so of a folder that has one only parts are here, as of `~/.cargo`. `READABLE_DIRS` adds to these.
+ */
+export const TOOL_FOLDERS = [
+  // Git ends when it cannot read its settings.
+  '.gitconfig',
+  '.config/git',
+  'bin',
+  '.local/bin',
+  '.local/lib',
+  '.local/share/fnm',
+  '.local/share/mise',
+  '.local/share/pnpm',
+  '.local/share/uv',
+  '.asdf',
+  '.bun/bin',
+  '.bun/install/cache',
+  '.cache/go-build',
+  '.cache/ms-playwright',
+  '.cache/node',
+  '.cache/pnpm',
+  '.cache/uv',
+  '.cargo/bin',
+  '.cargo/env',
+  '.cargo/git',
+  '.cargo/registry',
+  '.config/mise',
+  '.deno/bin',
+  '.fnm',
+  '.m2/repository',
+  '.nodenv',
+  '.nvm',
+  '.proto',
+  '.pyenv',
+  '.rbenv',
+  '.rustup',
+  '.rvm',
+  '.sdkman',
+  '.volta',
+  'go/bin',
+  'go/pkg',
+  'Library/Caches/go-build',
+  'Library/Caches/ms-playwright',
+  'Library/Caches/pnpm',
+  'Library/pnpm',
+  'miniconda3',
+  'miniforge3'
+] as const;
+
+/**
  * How long a session may sit between turns before it is closed; the next message continues it. Closing it ends what it left running,
  * such as a command in the background.
  */

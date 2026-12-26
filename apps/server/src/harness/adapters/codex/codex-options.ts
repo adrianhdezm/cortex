@@ -4,20 +4,27 @@ import path from 'node:path';
 import type { CodexConfigObject, QueryOptions } from '@cortex/codex-agent';
 import { effortOn } from '@cortex/protocol';
 
+import { foldersWithout } from '../../../platform/lib/folders-without.ts';
+import { realPaths } from '../../../platform/lib/real-paths.ts';
 import { MCP_PASS_VARIABLE, SANDBOX_VARIABLES } from '../../harness.constants.ts';
 import type { AgentProfile, McpAccess } from '../../harness.interface.ts';
 import { codexEnvironment } from './codex-environment.ts';
-import { CONFIG, START_NEW_IF_RESUME_FAILS } from './codex.constants.ts';
+import { CONFIG, OWN_FOLDERS, START_NEW_IF_RESUME_FAILS, SYSTEM_FOLDERS } from './codex.constants.ts';
 
 /** What Codex logs in with and where, and the `codex` to run in place of the one `@openai/codex` installed, as tests do. */
 export interface CodexHarnessOptions extends Pick<QueryOptions, 'apiKey' | 'gateway' | 'codexPath'> {
   /** What commands cannot read. */
   readonly privatePaths?: readonly string[];
+  /** Folders of which they can read only what a session is given, or what is in `readPaths`. */
+  readonly closedFolders?: readonly string[];
+  /** What the commands of every session can read there. */
+  readonly readPaths?: readonly string[];
 }
 
-/** Where a session works, and where it finds the skills and the MCP servers of its agent, when the agent has some. */
+/** Where a session works, what else it reads of its thread, and where it finds the skills and the MCP servers of its agent, when the agent has some. */
 export interface CodexPlaces {
   readonly cwd: string;
+  readonly readPaths?: readonly string[] | undefined;
   readonly skillsFolder?: string | undefined;
   readonly mcp?: McpAccess | undefined;
 }
@@ -29,10 +36,13 @@ export interface CodexPlaces {
  * keeps the instructions it began with, and its skills can change, so `CodexSession` tells it apart.
  */
 export function codexOptionsIn(
-  { cwd, skillsFolder, mcp }: CodexPlaces,
-  { home, apiKey, gateway, codexPath, privatePaths = [] }: CodexHarnessOptions & { readonly home: string },
+  { cwd, readPaths = [], skillsFolder, mcp }: CodexPlaces,
+  { home, apiKey, gateway, codexPath, ...reads }: CodexHarnessOptions & { readonly home: string },
   { model, effort, instructions, skills }: AgentProfile
 ): QueryOptions {
+  const { privatePaths = [], closedFolders = [], readPaths: readByAll = [] } = reads;
+  const system = SYSTEM_FOLDERS.filter((folder) => existsSync(folder)).flatMap((folder) => foldersWithout(folder, closedFolders));
+  const own = OWN_FOLDERS.map((folder) => path.join(home, folder));
   const given = skillsFolder !== undefined && skills.length > 0 ? path.join(skillsFolder, 'skills') : undefined;
   // As Codex knows it: it finds a skill by where its file really is, whatever link leads there, and takes one that a message
   // calls only by that path.
@@ -56,7 +66,10 @@ export function codexOptionsIn(
     apiKey,
     gateway,
     // By where they really are: with a link on the way to one, its sandbox does not start on Linux.
-    permissions: { privatePaths: privatePaths.map((file) => (existsSync(file) ? realpathSync(file) : file)) },
+    permissions: {
+      readPaths: realPaths([...system, ...own, ...readPaths, ...(skillsFolder === undefined ? [] : [skillsFolder]), ...readByAll]),
+      privatePaths: realPaths(privatePaths)
+    },
     config: {
       ...CONFIG,
       ...(asked === null ? {} : { model_reasoning_effort: asked }),

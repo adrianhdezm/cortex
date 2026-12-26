@@ -23,6 +23,8 @@ export interface HarnessConfig {
    */
   readonly harnessHome: Readonly<Record<HarnessId, string>>;
   readonly claude: ClaudeLogin & { readonly defaultModel: ModelId<'claude'> | undefined };
+  /** Folders every agent may read, besides those of its thread and the programs it finds. */
+  readonly readableDirs: readonly string[];
   readonly codex: {
     /** The key Codex logs in with: its app server reads none from its environment. */
     readonly apiKey: string | undefined;

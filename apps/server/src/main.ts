@@ -81,7 +81,9 @@ const harnessSettings = {
     `${databaseFile}-wal`,
     `${databaseFile}-shm`,
     config.cortexHome
-  ]
+  ],
+  // What the threads have, of which an agent reads what is its own thread's.
+  threadFolders: [config.workspace, config.clones]
 };
 const harnessService = HarnessService.fromSettings(db, harnessSettings, (threadId, servers) => mcpRelayService.open(threadId, servers));
 logger.info(`Threads work in ${config.workspace}`);

@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { type HarnessSettings, harnessesFrom } from '../../../../src/harness/adapters/harness.factory.ts';
+
+const settings: HarnessSettings = {
+  appFiles: ['/srv/cortex/.env'],
+  threadFolders: ['/srv/cortex/data/workspace'],
+  harnessHome: { claude: '/srv/cortex/data/claude', codex: '/srv/cortex/data/codex' },
+  readableDirs: [],
+  claude: { apiKey: 'a-key', authToken: undefined, baseUrl: undefined, defaultModel: undefined },
+  codex: { apiKey: undefined, gateway: undefined, defaultModel: undefined },
+  defaultHarness: undefined
+};
+
+describe('harness.factory', () => {
+  it.each([
+    ['a folder with something of the app in it', '/srv', '/srv/cortex/.env'],
+    ['a folder of another thread', '/srv/cortex/data/workspace/a', '/srv/cortex/data/workspace'],
+    ['the transcripts', '/srv/cortex/data/claude/projects', '/srv/cortex/data/claude']
+  ])('refuses to let agents read %s', (_case, folder, held) => {
+    expect(() => harnessesFrom({ ...settings, readableDirs: [folder] })).toThrow(
+      `READABLE_DIRS has ${folder}, which would let agents read what Cortex keeps in ${held}`
+    );
+  });
+
+  it('takes a folder beside those', () => {
+    // The harness of Claude sets it: this has it put back.
+    vi.stubEnv('CLAUDE_CONFIG_DIR', '');
+
+    expect(harnessesFrom({ ...settings, readableDirs: ['/srv/fonts'] }).harnesses.size).toBe(2);
+    vi.unstubAllEnvs();
+  });
+});

@@ -7,6 +7,7 @@ import type { Repository, RepositoryDiff } from '@cortex/protocol';
 import type { DbClient } from '../platform/database/client.ts';
 import { AppError } from '../platform/errors/app.error.ts';
 import { ConflictError } from '../platform/errors/conflict.error.ts';
+import { gitCommonFolder } from '../platform/lib/git-common-folder.ts';
 import { KeyedQueue } from '../platform/lib/keyed-queue.ts';
 import { PendingWork } from '../platform/lib/pending-work.ts';
 import { logger } from '../platform/logger.ts';
@@ -72,6 +73,11 @@ export class WorktreeService {
   /** Those a thread has. Each is in a folder of its name. */
   listOf(threadId: string): ThreadWorktreeModel[] {
     return this.#worktreeDao.listByThread({ threadId }).filter(({ isReady }) => isReady);
+  }
+
+  /** Where git keeps the repositories of those: an agent reads their history there. Not of one that is not there now, as on a disk that is not mounted. */
+  gitFoldersOf(threadId: string): string[] {
+    return this.listOf(threadId).flatMap(({ repositoryFolder }) => gitCommonFolder(repositoryFolder) ?? []);
   }
 
   /** The one of a thread by the name of its repository. Throws `ConflictError`, which says which there are, when it has none of that name. */
