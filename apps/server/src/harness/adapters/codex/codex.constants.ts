@@ -19,6 +19,9 @@ export const LOGIN_CHECK: Record<SavedLogin, LoginCheck> = { accepted: 'ready', 
  */
 export const START_NEW_IF_RESUME_FAILS: readonly ResumeFailure[] = ['threadNotFound', 'turnNotFound', 'providerChanged', 'providerGone'];
 
+/** Where Codex keeps the transcripts of its threads, in its home. */
+export const SESSIONS_FOLDER = 'sessions';
+
 /**
  * What commands can read of the system besides what Codex always lets them: where programs are installed, on macOS and on Linux. The
  * rest of the machine is out of their reach.

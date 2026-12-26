@@ -32,6 +32,12 @@ describe('credentials', () => {
     expect(hasCredentials(home, credentials)).toBe(expected);
   });
 
+  it('takes the empty file that a sandbox of Codex can leave for no login', () => {
+    writeFileSync(path.join(home, 'auth.json'), '');
+
+    expect(hasCredentials(home, {})).toBe(false);
+  });
+
   it('finds the login where the real Codex keeps it', () => {
     const env = { PATH: process.env.PATH ?? '', HOME: home, CODEX_HOME: home };
     const args = ['-c', 'cli_auth_credentials_store="file"', 'login', '--with-api-key'];

@@ -11,7 +11,7 @@ import type { Harness } from '../harness.interface.ts';
 import { ClaudeHarness } from './claude/claude-harness.ts';
 import { DEFAULT_MODEL as CLAUDE_DEFAULT_MODEL } from './claude/claude.constants.ts';
 import { CodexHarness } from './codex/codex-harness.ts';
-import { DEFAULT_MODEL as CODEX_DEFAULT_MODEL } from './codex/codex.constants.ts';
+import { DEFAULT_MODEL as CODEX_DEFAULT_MODEL, SESSIONS_FOLDER } from './codex/codex.constants.ts';
 
 /** What the harnesses are built from: their config, and what `main.ts` knows besides. */
 export interface HarnessSettings extends HarnessConfig {
@@ -53,7 +53,7 @@ export function harnessesFrom(settings: HarnessSettings): HarnessSet {
   // to run commands, so only the login and the transcripts in it are private.
   const kept: Record<HarnessId, string[]> = {
     claude: [...appFiles, harnessHome.codex],
-    codex: [...appFiles, harnessHome.claude, path.join(harnessHome.codex, 'auth.json'), path.join(harnessHome.codex, 'sessions')]
+    codex: [...appFiles, harnessHome.claude, path.join(harnessHome.codex, 'auth.json'), path.join(harnessHome.codex, SESSIONS_FOLDER)]
   };
   if (codex.gateway !== undefined && codex.apiKey === undefined) {
     logger.warn('Codex is not set up: CODEX_BASE_URL needs a key for the gateway, in OPENAI_API_KEY or CODEX_API_KEY');

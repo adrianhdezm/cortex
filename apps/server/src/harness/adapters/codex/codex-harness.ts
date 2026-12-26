@@ -8,6 +8,7 @@ import { type CodexHarnessOptions, codexOptionsIn } from './codex-options.ts';
 import { CodexSession } from './codex-session.ts';
 import { codexSkillsNoteOf } from './codex-skills-note.ts';
 import { CONFIG, LOGIN_CHECK, OPENAI_URL } from './codex.constants.ts';
+import { makeHomeFolders } from './make-home-folders.ts';
 
 /**
  * Runs Codex agents, each in a folder of its own and in Codex's own sandbox, through `@cortex/codex-agent`: one app server for each
@@ -43,6 +44,7 @@ export class CodexHarness implements Harness {
   }
 
   start({ profile, cwd, readPaths, skillsFolder, mcp, ...continued }: Parameters<Harness['start']>[0]): HarnessSession {
+    makeHomeFolders(this.home);
     const options = codexOptionsIn({ cwd, readPaths, skillsFolder, mcp }, { home: this.home, ...this.#options }, profile);
     // Only those Codex was given the folder of, and of them those a message can call: Codex has no word for a skill that is the
     // agent's alone, and reads a `/name` of one as any other text. Nor for one that is the user's alone: the note leaves it out.
