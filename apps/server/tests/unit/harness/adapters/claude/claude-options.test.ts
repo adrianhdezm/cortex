@@ -22,6 +22,10 @@ describe('claude-options', () => {
     expect(claudeOptionsIn({ cwd }, { privatePaths }, { ...profile, model, effort }).effort).toBe(expected);
   });
 
+  it('limits no turn to a number of steps, as a long task would end as failed', () => {
+    expect(options).not.toHaveProperty('maxTurns');
+  });
+
   it('runs every command in the sandbox, without the keys', () => {
     expect(options.sandbox).toMatchObject({ enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false });
     expect(options.sandbox?.credentials?.envVars).toEqual(

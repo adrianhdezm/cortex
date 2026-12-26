@@ -31,6 +31,8 @@ export interface ClaudePlaces {
  * The skills are a plugin to Claude, the folder they are in, which it names each of them for. Only those of the agent are on: the
  * SDK's own, and any other it finds, are neither listed nor taken up.
  *
+ * Nothing limits how many steps a turn takes, `maxTurns`, as with Codex: a long task is no failure, and the user has Stop.
+ *
  * The options go on Claude's command line, so its MCP servers name the variable that has the pass, and not the pass.
  */
 export function claudeOptionsIn(
@@ -46,7 +48,6 @@ export function claudeOptionsIn(
     cwd,
     model,
     ...(asked === null ? {} : { effort: asked }),
-    maxTurns: 100,
     // Replies are shown as they are written.
     includePartialMessages: true,
     systemPrompt: instructions,
