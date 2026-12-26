@@ -916,6 +916,9 @@ Boundaries, enforced in the package's `eslint.config.js`:
   `components/tool-uses.tsx`. `TOOLS` is both what the agent has and what runs without asking. `SKILL_TOOL` is beside it: only an
   agent with skills has that one. Nobody can answer a
   permission prompt, so anything else is refused (`dontAsk`).
+- **A subagent of Claude is a tool, `Agent`**, and all it says and does has the id of that call in `parent_tool_use_id`: the reader leaves it
+  out. It has the same tools, rules and sandbox. It runs in the background unless Claude asks otherwise, and the SDK starts a turn once it is done. An interrupt ends every one of
+  them, so `BackgroundTasks` gives only commands to be stopped before: Claude would answer to a subagent that was stopped by its task.
 - **Tools go by their common name** (`CommonToolName` in the protocol) wherever one fits, those of an MCP server by `server: tool`, and by the harness's own otherwise; each
   harness's reader names both, and the client keys its summaries, icons and labels by the name it gets. A tool's input keeps its
   harness's own shape; only the shell that Codex wraps its commands in is taken off. A new common name goes in the protocol, then in each harness's reader and in the client.

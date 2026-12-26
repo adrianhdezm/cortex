@@ -55,9 +55,11 @@ export class ClaudeEventReader {
         return this.#readTextDelta(message);
       case 'user':
       case 'assistant':
-        if (message.parent_tool_use_id === null) {
-          this.#lastMessageId = message.uuid ?? this.#lastMessageId;
+        // What a subagent says and does is not the thread's. One in the background also goes on after the turn, and would begin another.
+        if (message.parent_tool_use_id !== null) {
+          return [];
         }
+        this.#lastMessageId = message.uuid ?? this.#lastMessageId;
         return message.type === 'user' ? this.#readToolResults(message) : this.#readReply(message);
       default:
         return [];

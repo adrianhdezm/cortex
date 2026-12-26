@@ -39,6 +39,15 @@ When the server stops or crashes during the turn, or the agent does, the message
 
 Rewinding to a message that was sent into a turn with **Send now** has the agent start without what was said before.
 
+## Subagents of Claude
+
+Claude can have subagents do a part of its work, with the same tools and limits as its own.
+
+- The thread shows that one was started, and not what it says or does. Its tokens count for the thread.
+- Claude often goes on without waiting. If the turn ends first, Claude starts another by itself once the subagent is done.
+- **Stop** ends every subagent at work, also one that an earlier turn started. Between turns there is no Stop: send a message first.
+- One at work keeps the agent's process up, as a command does, and ends with it.
+
 ## What keeps running
 
 - A thread's agent goes on when you close the page. Its process ends after 30 minutes without a turn, and the next message starts it again where it left off.

@@ -11,6 +11,7 @@ import {
   PencilIcon,
   SearchIcon,
   TerminalIcon,
+  UsersRoundIcon,
   WrenchIcon
 } from 'lucide-react';
 import type { ReactNode, TransitionEvent } from 'react';
@@ -31,7 +32,7 @@ import { useReveal } from '~/hooks/use-reveal';
 import { t } from '~/i18n/i18n';
 import type { ToolUse } from '~/state/open-thread/open-thread.reducer';
 
-/** By a tool's common name, or by Claude's own for `WebFetch` and `Skill`, which have none. */
+/** By a tool's common name, or by Claude's own for `Agent`, `WebFetch` and `Skill`, which have none. */
 const TOOL_ICON: Partial<Record<string, LucideIcon>> = {
   bash: TerminalIcon,
   read: FileTextIcon,
@@ -40,6 +41,7 @@ const TOOL_ICON: Partial<Record<string, LucideIcon>> = {
   glob: FolderSearchIcon,
   grep: SearchIcon,
   webSearch: GlobeIcon,
+  Agent: UsersRoundIcon,
   fileChange: FilePenIcon,
   WebFetch: LinkIcon,
   Skill: GraduationCapIcon,

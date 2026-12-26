@@ -16,7 +16,7 @@ function read(...messages: Record<string, unknown>[]): HarnessEvent[] {
 /** Reads the messages of a session that continues another. */
 function readFrom(resumed: ClaudeResumeData | undefined, ...messages: Record<string, unknown>[]): HarnessEvent[] {
   const reader = new ClaudeEventReader(resumed);
-  return messages.flatMap((message) => reader.read(message as unknown as SDKMessage));
+  return messages.flatMap((message) => reader.read({ parent_tool_use_id: null, ...message } as unknown as SDKMessage));
 }
 
 const noTokens = { inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0 };
@@ -80,6 +80,27 @@ describe('claude-reader', () => {
     );
 
     expect(events).toEqual([{ type: 'text_delta', text: 'Look' }]);
+  });
+
+  it('reads nothing that a subagent says or does, also after the turn, and the tool that started it', () => {
+    const sub = { parent_tool_use_id: 'a1' };
+    const command = { type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'ls' } };
+    const done = { type: 'tool_result', tool_use_id: 't1', content: 'a.txt' };
+
+    const events = read(
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a1', name: 'Agent', input: { description: 'Look' } }] } },
+      { ...sub, type: 'assistant', message: { content: [{ type: 'text', text: 'I look' }, command] } },
+      { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a1', content: 'Started' }] } },
+      result({}),
+      { ...sub, type: 'user', message: { role: 'user', content: [done] } },
+      { ...sub, type: 'assistant', message: { content: [{ type: 'text', text: 'I looked' }] } }
+    );
+
+    expect(events).toMatchObject([
+      { type: 'tool_started', toolUseId: 'a1', toolName: 'Agent' },
+      { type: 'tool_finished', toolUseId: 'a1' },
+      { type: 'turn_ended' }
+    ]);
   });
 
   it('reads which tool calls finished, and which failed', () => {

@@ -11,6 +11,7 @@ describe('tool-call.helper', () => {
     ['a search with its folder', 'grep', { pattern: 'todo', path: 'src' }, '"todo" in src'],
     ['a search without one', 'grep', { pattern: 'todo' }, '"todo" in .'],
     ['a tool without a common name, by its own field', 'WebFetch', { url: 'https://example.com' }, 'https://example.com'],
+    ['a subagent by what it is for', 'Agent', { description: 'Find the tests', prompt: 'Look for them' }, 'Find the tests'],
     ['a skill that is taken up, by its name alone', 'Skill', { skill: 'cortex:release-notes', args: 'v2' }, 'release-notes'],
     [
       'files changed without a tool, each with how',
@@ -36,6 +37,7 @@ describe('tool-call.helper', () => {
 
   it.each([
     ['bash', 'Bash'],
+    ['Agent', 'Subagent'],
     ['webSearch', 'WebSearch'],
     ['fileChange', 'Files'],
     ['WebFetch', 'WebFetch'],
