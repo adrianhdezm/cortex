@@ -1,7 +1,8 @@
-import { assign, sendTo, setup } from 'xstate';
+import { assign, not, sendTo, setup } from 'xstate';
 
 import { machineTypes } from '../../platform/lib/machine-types.ts';
-import { IDLE_SESSION_MS } from '../harness.constants.ts';
+import { BUSY_SESSION_MS, IDLE_SESSION_MS } from '../harness.constants.ts';
+import type { CommandsChanged } from '../harness.interface.ts';
 import type { HarnessCommand, HarnessContext, HarnessInput, HarnessMachineEvent, HarnessReport } from './harness.context.ts';
 import type { sessionFor } from './harness.utils.ts';
 
@@ -11,8 +12,8 @@ export interface HarnessMachineOptions {
 }
 
 /**
- * One agent's session, for as long as it is kept. `ready` between turns, it stops itself after `IDLE_SESSION_MS` there, which its
- * thread hears as this actor being done. A message makes it `starting` until its turn begins, then `running`. Both SDKs refuse to stop
+ * One agent's session, for as long as it is kept. `ready` between turns, it stops itself after `IDLE_SESSION_MS` there, or
+ * `BUSY_SESSION_MS` while a command runs in the background, which its thread hears as this actor being done. A message makes it `starting` until its turn begins, then `running`. Both SDKs refuse to stop
  * a turn that has not begun, so a stop asked for in `starting` is kept, and asked of the session as the turn begins. Everything the
  * agent does goes as it is to the actor the harness was started with, its thread.
  */
@@ -30,13 +31,17 @@ export function createHarnessMachine({ session }: HarnessMachineOptions) {
         (_, report: HarnessReport) => report
       ),
       keepInterrupt: assign({ interruptKept: true }),
-      dropInterrupt: assign({ interruptKept: false })
+      dropInterrupt: assign({ interruptKept: false }),
+      setCommandsRunning: assign({ areCommandsRunning: (_, { areRunning }: CommandsChanged) => areRunning })
     },
-    guards: { isInterruptKept: ({ context }) => context.interruptKept },
-    delays: { IDLE_SESSION: IDLE_SESSION_MS }
+    guards: {
+      isInterruptKept: ({ context }) => context.interruptKept,
+      areCommandsRunning: ({ context }) => context.areCommandsRunning
+    },
+    delays: { IDLE_SESSION: IDLE_SESSION_MS, BUSY_SESSION: BUSY_SESSION_MS }
   }).createMachine({
     id: 'harness',
-    context: ({ input }) => ({ ...input, interruptKept: false }),
+    context: ({ input }) => ({ ...input, interruptKept: false, areCommandsRunning: false }),
     invoke: { id: 'session', src: 'session', input: ({ context }) => context.start },
     initial: 'ready',
     on: {
@@ -44,6 +49,8 @@ export function createHarnessMachine({ session }: HarnessMachineOptions) {
       prompt: { actions: { type: 'forwardToSession', params: ({ event }) => event } },
       // What the session does and says goes to the thread, whichever state this is. A command does not: a stop with no turn to stop
       // is dropped here.
+      // For this machine alone: how long it waits for the next turn.
+      commands_changed: { actions: { type: 'setCommandsRunning', params: ({ event }) => event } },
       session_resumable: { actions: { type: 'forwardToThread', params: ({ event }) => event } },
       session_reset: { actions: { type: 'forwardToThread', params: ({ event }) => event } },
       turn_started: { actions: { type: 'forwardToThread', params: ({ event }) => event } },
@@ -58,7 +65,18 @@ export function createHarnessMachine({ session }: HarnessMachineOptions) {
     },
     states: {
       ready: {
-        after: { IDLE_SESSION: { target: 'stopped' } },
+        initial: 'idle',
+        states: {
+          idle: {
+            always: { guard: 'areCommandsRunning', target: 'busy' },
+            after: { IDLE_SESSION: { target: '#harness.stopped' } }
+          },
+          // With a command in the background, which closing the session would end. Once it has ended, the wait is that of an idle one.
+          busy: {
+            always: { guard: not('areCommandsRunning'), target: 'idle' },
+            after: { BUSY_SESSION: { target: '#harness.stopped' } }
+          }
+        },
         on: {
           prompt: { target: 'starting', actions: { type: 'forwardToSession', params: ({ event }) => event } },
           // What shows that a turn has begun, though its own start did not come first. Also a turn the agent begins unasked, as

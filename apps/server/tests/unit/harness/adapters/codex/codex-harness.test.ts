@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CodexHarness } from '../../../../../src/harness/adapters/codex/codex-harness.ts';
 import type { CodexHarnessOptions } from '../../../../../src/harness/adapters/codex/codex-options.ts';
-import type { AgentProfile, HarnessEvent, HarnessSession, JsonValue } from '../../../../../src/harness/harness.interface.ts';
+import type { AgentProfile, HarnessSession, JsonValue, SessionEvent } from '../../../../../src/harness/harness.interface.ts';
 import { logger } from '../../../../../src/platform/logger.ts';
 
 const profile: AgentProfile = { model: 'gpt-6.1-sol', effort: null, instructions: 'Be brief.', skills: [], mcpServers: [] };
@@ -26,7 +26,7 @@ interface LogEntry {
 
 /** Drives a session through `@cortex/codex-agent` and its fake `codex app-server`, keeping every event it gives. */
 function follow(session: HarnessSession) {
-  const events: HarnessEvent[] = [];
+  const events: SessionEvent[] = [];
   void (async () => {
     for await (const event of session.events) {
       events.push(event);

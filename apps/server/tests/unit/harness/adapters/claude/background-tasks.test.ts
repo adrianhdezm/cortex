@@ -12,21 +12,30 @@ describe('background-tasks', () => {
 
   beforeEach(() => {
     tasks = new BackgroundTasks();
-    tasks.observe(turnStarts);
+    tasks.read(turnStarts);
   });
 
   it('gives what the turn left running, without what has ended', () => {
-    tasks.observe(nowRunning('first', 'second'));
-    tasks.observe(nowRunning('second'));
+    tasks.read(nowRunning('first', 'second'));
+    tasks.read(nowRunning('second'));
 
     expect(tasks.ofTurn()).toEqual(['second']);
   });
 
   it('leaves out what an earlier turn left running', () => {
-    tasks.observe(nowRunning('earlier'));
-    tasks.observe(turnStarts);
-    tasks.observe(nowRunning('earlier', 'now'));
+    tasks.read(nowRunning('earlier'));
+    tasks.read(turnStarts);
+    tasks.read(nowRunning('earlier', 'now'));
 
     expect(tasks.ofTurn()).toEqual(['now']);
+  });
+
+  it('says whether some run each time that changes, but for those that are Claude’s own', () => {
+    const ambient = { type: 'system', subtype: 'background_tasks_changed', tasks: [{ task_id: 'own', ambient: true }] } as SDKMessage;
+
+    expect(tasks.read(nowRunning('first'))).toEqual([{ type: 'commands_changed', areRunning: true }]);
+    expect(tasks.read(nowRunning())).toEqual([{ type: 'commands_changed', areRunning: false }]);
+    expect(tasks.read(ambient)).toEqual([{ type: 'commands_changed', areRunning: false }]);
+    expect(tasks.read(turnStarts)).toEqual([]);
   });
 });
