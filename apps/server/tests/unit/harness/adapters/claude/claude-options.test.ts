@@ -74,6 +74,11 @@ describe('claude-options', () => {
     expect(options.allowedTools?.filter((rule) => /^(Write|Edit)/.test(rule))).toEqual(['Edit(//app/data/workspace/a/**)']);
   });
 
+  it('lets it start subagents, unasked', () => {
+    expect(options.tools).toContain('Agent');
+    expect(options.allowedTools).toContain('Agent');
+  });
+
   it('keeps private files from the file tools and from commands', () => {
     expect(options.disallowedTools).toEqual(['Read(//app/.env)', 'Read(//app/.env/**)']);
     expect(options.sandbox?.filesystem?.denyRead).toEqual(['/app/.env']);

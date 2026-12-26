@@ -150,7 +150,8 @@ async function answerClaude(request: ClaudeRequest, res: ServerResponse, send: S
         : ['Bash', JSON.stringify({ command: answer.command, description: 'Run the command', run_in_background: answer.isLeftRunning })];
     send('content_block_start', {
       index: 0,
-      content_block: { type: 'tool_use', id: `toolu_${randomUUID()}`, name, input: {} }
+      // One of Claude's own is asked for as a tool of a server `claude`, and called as it is.
+      content_block: { type: 'tool_use', id: `toolu_${randomUUID()}`, name: name.replace(/^mcp__claude__/, ''), input: {} }
     });
     send('content_block_delta', { index: 0, delta: { type: 'input_json_delta', partial_json: input } });
   }

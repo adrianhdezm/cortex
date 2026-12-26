@@ -663,6 +663,7 @@ export const en = {
     }
   },
   tools: {
+    subagent: 'Subagent',
     files: 'Files',
     commit: 'Commit',
     pullRequest: 'Pull request',

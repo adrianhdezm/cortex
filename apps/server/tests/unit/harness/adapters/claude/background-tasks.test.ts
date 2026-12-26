@@ -38,4 +38,15 @@ describe('background-tasks', () => {
     expect(tasks.read(ambient)).toEqual([{ type: 'commands_changed', areRunning: false }]);
     expect(tasks.read(turnStarts)).toEqual([]);
   });
+
+  it('leaves out a subagent, which an interrupt ends, and not a command that it left running', () => {
+    const started = (id: string, type: string) =>
+      ({ type: 'system', subtype: 'task_started', task_id: id, task_type: type }) as unknown as SDKMessage;
+    tasks.read(started('subagent', 'local_agent'));
+    tasks.read(started('its command', 'local_bash'));
+
+    tasks.read(nowRunning('subagent', 'its command'));
+
+    expect(tasks.ofTurn()).toEqual(['its command']);
+  });
 });

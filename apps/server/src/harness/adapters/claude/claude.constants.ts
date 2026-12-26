@@ -7,7 +7,7 @@ export const DEFAULT_MODEL: ModelId<'claude'> = 'claude-opus-5-5';
 export const ANTHROPIC_URL = 'https://api.anthropic.com';
 
 /** What an agent has, and what runs without asking: nobody can answer a permission prompt, so anything else is refused. */
-export const TOOLS = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'];
+export const TOOLS = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Agent'];
 
 /** What an agent with skills has besides: Claude takes up a skill through it, and reads those it may from the session's `skills`. */
 export const SKILL_TOOL = 'Skill';

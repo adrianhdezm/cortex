@@ -677,6 +677,7 @@ export const de: Messages = {
     }
   },
   tools: {
+    subagent: 'Subagent',
     files: 'Dateien',
     commit: 'Commit',
     pullRequest: 'Pull Request',

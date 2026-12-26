@@ -22,7 +22,8 @@ const TOOL_LABEL: Record<Exclude<CommonToolName, 'fileChange'>, string> = {
 
 /**
  * The input that says what a call of each tool is about. Its input is in the shape of the harness that made the call: Claude's file
- * tools name a `file_path`, and every harness's shell a `command`. `Skill` is Claude's own, with which it takes up a skill.
+ * tools name a `file_path`, and every harness's shell a `command`. `Skill` is Claude's own, with which it takes up a skill, and `Agent`
+ * with which it starts a subagent.
  */
 const SUMMARY_FIELD: Partial<Record<string, string>> = {
   bash: 'command',
@@ -31,6 +32,7 @@ const SUMMARY_FIELD: Partial<Record<string, string>> = {
   edit: 'file_path',
   glob: 'pattern',
   webSearch: 'query',
+  Agent: 'description',
   WebFetch: 'url',
   Skill: 'skill',
   [COMMIT_TOOL]: 'message',
@@ -50,7 +52,7 @@ export function toolLabel(toolName: string): string {
   }
   const common = commonToolNameSchema.safeParse(toolName);
   if (!common.success) {
-    return toolName;
+    return toolName === 'Agent' ? t('tools.subagent') : toolName;
   }
   return common.data === 'fileChange' ? t('tools.files') : TOOL_LABEL[common.data];
 }
