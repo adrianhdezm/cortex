@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { AccessTokenController } from './access-token/access-token.controller.ts';
@@ -17,6 +17,7 @@ import { McpServerService } from './mcp-server/mcp-server.service.ts';
 import { createDbClient } from './platform/database/client.ts';
 import { DatabaseHealth } from './platform/database/database.health.ts';
 import { applyMigrations } from './platform/database/migrations.ts';
+import { gitSettingsFiles } from './platform/lib/git-settings-files.ts';
 import { loadKey } from './platform/lib/key-file.ts';
 import { SecretBox } from './platform/lib/secret-box.ts';
 import { logger } from './platform/logger.ts';
@@ -81,7 +82,10 @@ const harnessSettings = {
     `${databaseFile}-wal`,
     `${databaseFile}-shm`,
     config.cortexHome
-  ]
+  ],
+  // What the threads have, of which an agent reads what is its own thread's.
+  threadFolders: [config.workspace, config.clones],
+  gitFiles: await gitSettingsFiles(homedir())
 };
 const harnessService = HarnessService.fromSettings(db, harnessSettings, (threadId, servers) => mcpRelayService.open(threadId, servers));
 logger.info(`Threads work in ${config.workspace}`);

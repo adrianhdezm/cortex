@@ -19,6 +19,26 @@ export const LOGIN_CHECK: Record<SavedLogin, LoginCheck> = { accepted: 'ready', 
  */
 export const START_NEW_IF_RESUME_FAILS: readonly ResumeFailure[] = ['threadNotFound', 'turnNotFound', 'providerChanged', 'providerGone'];
 
+/**
+ * What commands can read of the system besides what Codex always lets them: where programs are installed, on macOS and on Linux. The
+ * rest of the machine is out of their reach.
+ */
+export const SYSTEM_FOLDERS = [
+  '/opt',
+  '/usr/local',
+  '/snap',
+  '/home/linuxbrew/.linuxbrew',
+  // Where fnm puts its links on Linux.
+  `/run/user/${String(process.getuid?.() ?? 0)}/fnm_multishells`,
+  '/Library',
+  '/Applications',
+  '/private/var/db',
+  '/private/var/select'
+] as const;
+
+/** What of Codex's own home its commands need to run. */
+export const OWN_FOLDERS = ['shell_snapshots', 'tmp'] as const;
+
 /** Settings the app gives every thread, on top of those of its sandbox. */
 export const CONFIG: CodexConfigObject = {
   // Through Codex itself, not its sandbox.

@@ -317,7 +317,7 @@ Written by hand, for what no house doc covers; keep it when the rest is assemble
   it at once, unlike Claude: it leaves the reply it is writing, and lets the command it waits for run on. When to give one is the
   server's to say.
 - **What is true for any app on Codex is the package's, what is this app's choice is the server's**: the package knows how a gateway,
-  a login and a sandbox are set up, and the server says which, and which files are private.
+  a login and a sandbox are set up, and the server says which, and which files can be read.
 - **A query ends once its process has, and so does `close()`**: until then Codex can still write to its home and the folder it works
   in. One that does not end when asked to is killed.
 
@@ -778,6 +778,15 @@ Boundaries, enforced in the package's `eslint.config.js`:
   `CREDENTIAL_VARIABLES`, and a file an agent must not read in the `appFiles` that `main.ts` gives
   `HarnessService.fromSettings`, or in `privatePaths` in `harness/adapters/harness.factory.ts` when it is a harness's own. `config.ts` reads the variable too, into
   `HarnessConfig`.
+- **An agent reads what is listed, and not all but what is forbidden**: its folder, `readPaths` of `Harness.start`, which the thread machine
+  gives it, its skills, and programs, `TOOL_FOLDERS` in the home folder, `gitFiles` and `READABLE_DIRS`. Before a folder goes in `TOOL_FOLDERS`, find out
+  whether its tool can keep a login there, and list only parts of one that can. So something new that Cortex keeps for a
+  thread is out of reach until its session is given it. `e2e/tests/reads.spec.ts` holds both real agents to it. Each does it its own way:
+  - Claude's setting `blockReadsOutsideWorkingDirectories` holds its file tools to the list, wherever a link leads, and closes the home folder
+    to commands. Outside of that commands read what is in none of the `closedFolders`. A command that names a file with a `Read` rule against it
+    is refused whole.
+  - Codex's commands read only what is in its profile. In its sandbox for Linux nothing can be read within a folder that is closed, so
+    none is closed there: `SYSTEM_FOLDERS` are given without the `closedFolders` in them, by `foldersWithout`.
 - **Commands have no network**, and cannot open a port or reach this machine's: the server asks for no login. The agents' own web
   tools are not commands, and work.
 - **What both sandboxes were found to do**, on macOS, for when commands are to reach more:

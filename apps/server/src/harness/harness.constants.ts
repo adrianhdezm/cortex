@@ -29,6 +29,68 @@ export const SANDBOX_VARIABLES = {
 };
 
 /**
+ * Where programs, and what they need to run, are in the home folder, which is otherwise closed to agents: from there. None of it is
+ * to have a login in it, so of a folder that has one only parts are here, as of `~/.cargo`. `READABLE_DIRS` adds to these.
+ */
+export const TOOL_FOLDERS = [
+  // Not all of the folder: git can keep logins there.
+  '.gitconfig',
+  '.config/git/config',
+  '.config/git/ignore',
+  '.config/git/attributes',
+  'bin',
+  '.local/bin',
+  '.local/lib',
+  '.local/share/fnm',
+  '.local/share/mise',
+  '.local/share/pnpm',
+  // Not all of the folder: it has the logins of `uv auth`.
+  '.local/share/uv/python',
+  '.local/share/uv/tools',
+  // What fnm puts on the path are links here, or in the folders of caches.
+  '.local/state/fnm_multishells',
+  '.asdf',
+  '.bun/bin',
+  '.bun/install/cache',
+  '.cache/go-build',
+  '.cache/ms-playwright',
+  '.cache/node',
+  '.cache/pnpm',
+  '.cache/uv',
+  '.cargo/bin',
+  '.cargo/env',
+  '.cargo/git',
+  '.cargo/registry',
+  // Not all of the folder: it can have tokens.
+  '.config/mise/config.toml',
+  '.config/mise/conf.d',
+  '.deno/bin',
+  '.fnm',
+  '.m2/repository',
+  '.nodenv',
+  '.nvm',
+  '.proto',
+  '.pyenv',
+  '.rbenv',
+  '.rustup',
+  '.rvm',
+  '.sdkman',
+  '.volta',
+  'go/bin',
+  'go/pkg',
+  'Library/Application Support/fnm',
+  'Library/Caches/fnm_multishells',
+  'Library/Caches/go-build',
+  'Library/Caches/ms-playwright',
+  'Library/Caches/pnpm',
+  'Library/pnpm',
+  'Library/Python',
+  'anaconda3',
+  'miniconda3',
+  'miniforge3'
+] as const;
+
+/**
  * How long a session may sit between turns before it is closed; the next message continues it. Closing it ends what it left running,
  * such as a command in the background.
  */

@@ -61,4 +61,6 @@ Everything Cortex keeps is in `data/`, which git ignores, but for the key that e
 - Claude and Codex have folders of their own here so that the settings, MCP servers and skills of the Claude Code and the Codex you already use stay out of the threads.
 - A thread can only be continued from the `CLAUDE_CONFIG_DIR` or `CODEX_HOME` it was made in. With another `WORKSPACE_DIR`, Claude's threads start over too.
 
+Agents read none of these folders but what is their own thread's. On Linux, do not put them under `/usr`: Codex lets its commands read all of that. `READABLE_DIRS` names more folders for them to read, separated by commas: [Security](security.md#what-agents-can-read) says what they read without it.
+
 The other variables are in [.env.example](../.env.example).

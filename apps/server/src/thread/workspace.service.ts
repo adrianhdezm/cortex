@@ -18,6 +18,8 @@ export interface Workspace {
   putSkills(threadId: string, skills: readonly ThreadSkillModel[]): string | undefined;
   /** Where the files are that the user gave a thread, whether or not there are any. It is not in the folder the thread works in either. */
   filesFolder(threadId: string): string;
+  /** The same, made when it is not there yet: a sandbox is told of it before the first file comes. */
+  openFiles(threadId: string): string;
   /** The ids of the threads that such a folder is there of, also of ones that are gone. */
   threadsWithFiles(): string[];
   /** Removes the folder of a thread with all that is in it, that of its skills and that of its files, if they are there. */
@@ -67,6 +69,12 @@ export class WorkspaceService implements Workspace {
       throw new Error(`${threadId} is no thread's id`);
     }
     return path.join(this.#root, FILES_ROOT, threadId);
+  }
+
+  openFiles(threadId: string): string {
+    const folder = this.filesFolder(threadId);
+    mkdirSync(folder, { recursive: true });
+    return folder;
   }
 
   threadsWithFiles(): string[] {
