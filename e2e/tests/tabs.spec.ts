@@ -8,13 +8,13 @@ test.describe('tabs', () => {
     await other.goto('/#/agents');
 
     await page.getByRole('button', { name: 'New agent' }).click();
-    await page.getByLabel('Name').fill(name);
+    await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByRole('button', { name: 'Create' }).click();
     await main(other).getByRole('link', { name }).click();
     await expect(other.getByRole('heading', { name })).toBeVisible();
 
     await main(page).getByRole('link', { name }).click();
-    await page.getByLabel('Name').fill(newName);
+    await page.getByLabel('Name', { exact: true }).fill(newName);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(other.getByRole('heading', { name: newName })).toBeVisible();
 
