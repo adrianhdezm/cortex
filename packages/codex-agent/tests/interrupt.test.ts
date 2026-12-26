@@ -174,11 +174,14 @@ describe('query, interrupted', () => {
     await done;
 
     expect(events.filter(({ method }) => method === 'turn/started')).toHaveLength(2);
-    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
+    // At once, and not only as it does something.
+    const asked = entries().flatMap(({ method }) => (method === 'turn/interrupt' || method?.endsWith('/terminate') ? [method] : []));
+    expect(asked).toEqual(['turn/interrupt', 'turn/interrupt', 'thread/backgroundTerminals/terminate']);
   });
 
   it.each([
     ['stops a subagent of an earlier turn that the turn wrote to', 'hang, write to it', 1],
+    ['stops one that the turn was writing to as it was interrupted', 'hang, write to it late', 1],
     ['leaves one at work that it did not', 'hang', 0]
   ])('%s', async (_case, message, count) => {
     // Arrange
@@ -199,6 +202,63 @@ describe('query, interrupted', () => {
     // Assert
     expect(requests('turn/interrupt')).toHaveLength(1 + count);
     expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(count);
+  });
+
+  it('stops every subagent that works for the turn, each once, also when it is asked to twice', async () => {
+    // Arrange
+    const { prompt, running, events, done, turnsEnded } = start(folder);
+    prompt.push('hang with a busy helper twice');
+    await vi.waitFor(() => {
+      expect(events.filter(({ method }) => method === 'item/started')).toHaveLength(2);
+    });
+
+    // Act
+    const interrupted = await running.interrupt();
+    const again = await running.interrupt();
+    await turnsEnded(3);
+    prompt.close();
+    await done;
+
+    // Assert
+    expect([interrupted, again]).toEqual([{ commandErrors: [] }, { commandErrors: [] }]);
+    expect(requests('turn/interrupt')).toHaveLength(3);
+    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(2);
+  });
+
+  it('has nothing to say of a subagent that ended just as it was to be stopped', async () => {
+    const { prompt, running, events, done } = start(folder);
+    prompt.push('hang with a fleeting helper');
+    await vi.waitFor(() => {
+      expect(events.map(({ method }) => method)).toContain('item/started');
+    });
+
+    const interrupted = await running.interrupt();
+    prompt.close();
+    await done;
+
+    expect(interrupted).toEqual({ commandErrors: [] });
+    expect(requests('turn/interrupt')).toHaveLength(2);
+  });
+
+  it('leaves the subagent of the next message at work, which comes as soon as the turn was stopped', async () => {
+    // Arrange
+    const { prompt, running, events, done, turnsEnded } = start(folder);
+    prompt.push('hang with a busy helper');
+    await vi.waitFor(() => {
+      expect(events.map(({ method }) => method)).toContain('item/started');
+    });
+
+    // Act
+    await running.interrupt();
+    prompt.push('ask another busy helper');
+    await turnsEnded(3);
+    prompt.close();
+    await done;
+
+    // Assert
+    expect(events.filter(({ method }) => method === 'turn/started')).toHaveLength(4);
+    expect(requests('turn/interrupt')).toHaveLength(2);
+    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
   });
 
   it('says that it could not stop a subagent, and ends its command all the same', async () => {

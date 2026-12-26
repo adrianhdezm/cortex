@@ -35,6 +35,19 @@ const itemStarted = (item: Record<string, unknown>): [string, Record<string, unk
 const itemCompleted = (item: Record<string, unknown>): [string, Record<string, unknown>] => ['item/completed', { item }];
 const delta = (itemId: string, text: string): [string, Record<string, unknown>] => ['item/agentMessage/delta', { itemId, delta: text }];
 
+/** What Codex says a subagent took: in all, and with its last request. */
+const used = (total: number, last: number, threadId = 'sub'): [string, Record<string, unknown>] => {
+  const [method, params] = tokens(total, 0, 0);
+  const { tokenUsage } = params as { tokenUsage: Record<string, unknown> };
+  return [method, { threadId, tokenUsage: { ...tokenUsage, last: { ...noTokens, inputTokens: last } } }];
+};
+const inputTokensOf = (events: readonly HarnessEvent[]) => events.flatMap((e) => (e.type === 'turn_ended' ? [e.turn.inputTokens] : []));
+/** The last that a session said to save, as the next one reads it. */
+function saved(events: readonly HarnessEvent[]): CodexResumeData | undefined {
+  const last = events.findLast(({ type }) => type === 'session_resumable');
+  return last?.type === 'session_resumable' ? codexResumeDataSchema.parse(JSON.parse(JSON.stringify(last.state.data))) : undefined;
+}
+
 describe('codex-reader', () => {
   it('gives the thread to continue when it starts', () => {
     const events = read(undefined, started('t1'));
@@ -112,13 +125,6 @@ describe('codex-reader', () => {
   });
 
   it('counts what a subagent took once, by its total, and keeps what comes after the turn for the next one, also in another session', () => {
-    // Arrange
-    const used = (total: number, last: number): [string, Record<string, unknown>] => {
-      const [method, params] = tokens(total, 0, 0);
-      const { tokenUsage } = params as { tokenUsage: Record<string, unknown> };
-      return [method, { threadId: 'sub', tokenUsage: { ...tokenUsage, last: { ...noTokens, inputTokens: last } } }];
-    };
-
     // Act: it had 500 before this session, and Codex says its 1500 twice.
     const events = read(
       undefined,
@@ -130,8 +136,7 @@ describe('codex-reader', () => {
       turnCompleted(),
       used(1700, 200)
     );
-    const last = events.at(-1);
-    const kept = last?.type === 'session_resumable' ? codexResumeDataSchema.parse(last.state.data) : undefined;
+    const kept = saved(events);
     const next = read(kept, started('t1'), turnStarted, tokens(150, 0, 0), turnCompleted());
 
     // Assert
@@ -143,6 +148,78 @@ describe('codex-reader', () => {
       { type: 'turn_ended', turn: { inputTokens: 250 } }
     ]);
     expect(next[1]).not.toHaveProperty('state.data.subagentTokens');
+  });
+
+  it('counts each of several subagents by its own total', () => {
+    const events = read(
+      undefined,
+      started('t1'),
+      turnStarted,
+      used(1000, 1000, 'a'),
+      used(300, 300, 'b'),
+      used(1500, 500, 'a'),
+      turnCompleted()
+    );
+
+    expect(inputTokensOf(events)).toEqual([1800]);
+  });
+
+  it('counts nothing for what Codex only says again of a subagent in the next session, as when it compacts it first', () => {
+    const first = read(undefined, started('t1'), turnStarted, used(1000, 1000), turnCompleted());
+
+    const next = read(saved(first), started('t1'), turnStarted, used(1000, 1000), used(2000, 1000), turnCompleted());
+
+    expect(inputTokensOf(next)).toEqual([1000]);
+    // Kept for the session after, though this one heard nothing of it.
+    const idle = read(saved(next), started('t1'), turnStarted, turnCompleted());
+    expect(saved(idle)?.subagentTotals).toMatchObject({ sub: { inputTokens: 2000 } });
+  });
+
+  it('counts for a turn only what its subagent took, though the turns before were taken back and it took more in those', () => {
+    const first = read(undefined, started('t1'), turnStarted, used(1000, 1000), turnCompleted());
+
+    // The one between took 5000.
+    const events = read(saved(first), started('t2', null, 't1'), turnStarted, used(6200, 200), turnCompleted());
+
+    expect(inputTokensOf(events)).toEqual([200]);
+  });
+
+  it('counts what a subagent took in a turn that a crash cut off with the next one', () => {
+    const cutOff = read(undefined, started('t1'), turnStarted, tokens(100, 0, 0), used(1000, 1000));
+
+    const next = read(saved(cutOff), started('t1'), turnStarted, tokens(150, 0, 0), turnCompleted());
+
+    expect(inputTokensOf(next)).toEqual([1150]);
+  });
+
+  it.each([
+    ['a fork of the thread', started('t2', null, 't1'), 200],
+    ['a new thread in place of one that was lost', started('t2', new Error('gone')), 300]
+  ])('keeps what subagents took after the last turn for the next one in %s', (_case, begins, expected) => {
+    const resumed = { threadId: 't1', tokensSoFar: { ...noTokens, inputTokens: 100 }, subagentTokens: { ...noTokens, inputTokens: 100 } };
+
+    const events = read(resumed, begins, turnStarted, tokens(200, 0, 0), turnCompleted());
+
+    expect(inputTokensOf(events)).toEqual([expected]);
+  });
+
+  it('reads a wait for subagents that failed as a failed tool, and one that a stop cut off as one that never finished', () => {
+    const wait = { type: 'collabAgentToolCall', tool: 'wait' };
+
+    const events = read(
+      undefined,
+      turnStarted,
+      itemStarted({ ...wait, id: 'w1', status: 'inProgress' }),
+      itemCompleted({ ...wait, id: 'w1', status: 'failed' }),
+      itemStarted({ ...wait, id: 'w2', status: 'inProgress' }),
+      turnCompleted('interrupted')
+    );
+
+    expect(events.filter(({ type }) => type.startsWith('tool'))).toMatchObject([
+      { type: 'tool_started', toolUseId: 'w1' },
+      { type: 'tool_finished', toolUseId: 'w1', isError: true },
+      { type: 'tool_started', toolUseId: 'w2' }
+    ]);
   });
 
   it('reads the wait for subagents as a tool that runs meanwhile, and none of their other tools', () => {

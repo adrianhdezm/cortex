@@ -11,7 +11,9 @@
 //
 // One with `helper` has a subagent work for it first, in a thread and a turn of its own. A `busy helper` runs a command until it is
 // interrupted, a `tardy helper` is one that starts only once that turn was interrupted, and `write to it` sends the last one something
-// more, which it takes into the turn it is on. A `stuck helper` cannot be interrupted, and a `leaving helper` is done, and leaves a command running; as with Codex, interrupting the turn it works for leaves it at work.
+// more, which it takes into the turn it is on; with `write to it late`, that is said only once the turn was interrupted, and never to be
+// done. A `stuck helper` cannot be interrupted, a `fleeting helper` ends just before it is, a `leaving helper` is done, and leaves a
+// command running, and of a `busy helper twice` there are two; as with Codex, interrupting the turn it works for leaves it at work.
 //
 // As Codex, it refuses to interrupt a turn that has not begun, which one with `late` does a while after its start was answered.
 // It takes a message into the turn under way, with `turn/steer`, and refuses one for any other; a turn that says `ends when steered`
@@ -143,9 +145,9 @@ function help(rootTurnId, text) {
   lastHelper = threadId;
   const end = (status) => notify('turn/completed', { threadId, turn: turnOf(turnId, status, null, rootTurnId) });
   notify('turn/started', { threadId, turn: turnOf(turnId, 'inProgress', null, rootTurnId) });
-  if (['busy', 'stuck', 'tardy'].some((kind) => text.includes(kind))) {
+  if (['busy', 'stuck', 'fleeting', 'tardy'].some((kind) => text.includes(kind))) {
     startSleep(turnId, false, threadId);
-    helping.set(turnId, { end, isStuck: text.includes('stuck') });
+    helping.set(turnId, { end, isStuck: text.includes('stuck'), isFleeting: text.includes('fleeting') });
     return;
   }
   if (text.includes('leaving')) {
@@ -170,6 +172,8 @@ function help(rootTurnId, text) {
   end('completed');
 }
 
+const writing = () => ({ id: 'a1', type: 'subAgentActivity', kind: 'interacted', agentThreadId: lastHelper, agentPath: '/root/helper' });
+
 async function runTurn(turnId, text) {
   const threadId = thread.id;
   activeTurn = turnId;
@@ -180,9 +184,12 @@ async function runTurn(turnId, text) {
   }
   if (text.includes('helper') && !text.includes('tardy')) {
     help(turnId, text);
+    if (text.includes('twice')) {
+      help(turnId, text);
+    }
   }
-  if (text.includes('write to it')) {
-    const activity = { id: 'a1', type: 'subAgentActivity', kind: 'interacted', agentThreadId: lastHelper, agentPath: '/root/helper' };
+  if (text.includes('write to it') && !text.includes('late')) {
+    const activity = writing();
     item(turnId, activity, activity);
   }
   if (text.includes('sleep')) {
@@ -288,6 +295,11 @@ const handlers = {
     if (helper?.isStuck) {
       return { error: { code: -32603, message: 'the subagent could not be interrupted' } };
     }
+    if (helper?.isFleeting) {
+      helping.delete(turnId);
+      helper.end('completed');
+      return { error: { code: -32600, message: 'no active turn to interrupt' } };
+    }
     if (helper) {
       helping.delete(turnId);
       setImmediate(() => helper.end('interrupted'));
@@ -301,6 +313,10 @@ const handlers = {
         // It was starting as the interrupt came.
         const { text } = hanging;
         setTimeout(() => help(turnId, text), 20);
+      }
+      if (hanging.text.includes('write to it late')) {
+        const { id } = thread;
+        setTimeout(() => notify('item/started', { threadId: id, turnId, item: writing(), startedAtMs: Date.now() }), 20);
       }
       hanging.resolve('interrupted');
       hanging = undefined;

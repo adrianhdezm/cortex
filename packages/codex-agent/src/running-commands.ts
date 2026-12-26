@@ -21,10 +21,10 @@ export class RunningCommands {
     }
   }
 
-  /** The processes of those that one of the turns started and that have not ended. */
-  processesOf(turnIds: readonly string[]): CommandProcess[] {
+  /** The processes of those that a turn started and that have not ended. */
+  processesOf(ofTurnId: string): CommandProcess[] {
     return [...this.#commands.values()]
-      .filter(({ turnId }) => turnIds.includes(turnId))
+      .filter(({ turnId }) => turnId === ofTurnId)
       .map(({ threadId, processId }) => ({ threadId, processId }));
   }
 }

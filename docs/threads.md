@@ -28,7 +28,7 @@ A message sent during a turn waits for its end. **Send now** gives it to the age
 
 ## Stop, rewind, edit and retry
 
-- **Stop** ends the turn, the commands it started and the subagents that work for it. What an earlier turn left running goes on, but for a subagent this one wrote to.
+- **Stop** ends the turn, the commands it started and the subagents that work for it. What an earlier turn left running goes on, but for a subagent this one wrote to, and those that subagent started.
 - **Rewind** takes a message and everything after it out of the thread for good. The agent goes on as if it was never said.
 - **Edit** does the same, and sends the new wording in its place.
 - **Retry**, after a turn that failed or was cut off, sends the message that began it again.

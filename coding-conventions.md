@@ -884,7 +884,8 @@ Boundaries, enforced in the package's `eslint.config.js`:
   where the session was in the middle of a turn.
 - **Stopping is not closing**: `interrupt` ends the turn and what it runs, and the agent goes on with the next message. Codex leaves
   the commands of an interrupted turn running, and the subagents that work for it, so `@cortex/codex-agent` ends each of them; one that an
-  earlier turn left running stays.
+  earlier turn left running stays, unless this one wrote to it. Codex names the turn a subagent was started for and no other:
+  `SubagentTurns` follows who wrote to whom.
   Neither SDK stops a turn that has not begun: Codex refuses before its `turn/started`, and Claude's drops it before its `init`. So
   a session's `interrupt` is only for a turn under way, and the harness machine keeps a stop asked for in `starting` until the turn
   begins, for both alike. `tests/unit/harness/actors/harness.actor.test.ts` holds that to the real Claude Agent SDK and to Codex.
