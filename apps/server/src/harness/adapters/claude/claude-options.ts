@@ -6,9 +6,9 @@ import path from 'node:path';
 import { effortOn } from '@cortex/protocol';
 
 import type { ClaudeLogin } from '../../harness.config.ts';
-import { CREDENTIAL_VARIABLES, MCP_PASS_VARIABLE, SANDBOX_VARIABLES } from '../../harness.constants.ts';
+import { CREDENTIAL_VARIABLES, MCP_PASS_VARIABLE } from '../../harness.constants.ts';
 import type { AgentProfile, McpAccess } from '../../harness.interface.ts';
-import { FREE_TOOLS, SKILL_TOOL, TOOLS } from './claude.constants.ts';
+import { CLAUDE_VARIABLES, FREE_TOOLS, SKILL_TOOL, TOOLS } from './claude.constants.ts';
 
 export interface ClaudeHarnessOptions {
   /** What agents cannot read. */
@@ -83,13 +83,7 @@ export function claudeOptionsIn(
         allowLocalBinding: false
       }
     },
-    // A limit on the steps of a turn that the machine sets for its own Claude Code is not for the threads.
-    env: {
-      ...process.env,
-      CLAUDE_CODE_MAX_TURNS: undefined,
-      ...SANDBOX_VARIABLES,
-      ...(mcp === undefined ? {} : { [MCP_PASS_VARIABLE]: mcp.pass })
-    },
+    env: { ...process.env, ...CLAUDE_VARIABLES, ...(mcp === undefined ? {} : { [MCP_PASS_VARIABLE]: mcp.pass }) },
     // Keeps the machine's own Claude Code settings, hooks and CLAUDE.md files out of the thread.
     settingSources: [],
     // Keeps out the connectors of the Claude account too, which the sources do not cover: tens of thousands of tokens in every
