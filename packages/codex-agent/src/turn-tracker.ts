@@ -5,26 +5,15 @@ interface Waiter {
   readonly wake: () => void;
 }
 
-/** A turn of a thread that a subagent runs in. */
-export interface SubagentTurn {
-  readonly threadId: string;
-  readonly turnId: string;
-  /** The turn of the query's own thread it works for, also when another subagent started it. */
-  readonly rootTurnId: string | null;
-  readonly isOver: boolean;
-}
-
 /**
  * Which turn of the thread is under way, from the app server's notifications, and ways to wait for one to begin and for none to be
  * there. A turn can also start unasked, as when a command Codex left running ends.
  *
- * Each subagent has a thread of its own, whose turns the app server tells of too, on the same connection. They are no turns of the
- * query's thread, and can go on after the one they work for.
+ * The app server tells of the turns of subagents too, on the same connection: those are for `SubagentTurns`.
  */
 export class TurnTracker {
   #threadId: string | undefined;
   #active: string | undefined;
-  #subagentTurns: readonly SubagentTurn[] = [];
   #isStarting = false;
   /** The last turn that ended, whose `turn/start` can be answered after it has. */
   #lastEnded: string | undefined;
@@ -45,15 +34,10 @@ export class TurnTracker {
       return;
     }
     const { threadId, turn } = notification.params;
-    const isStart = notification.method === 'turn/started';
     if (threadId !== this.#threadId) {
-      this.#subagentTurns = [
-        ...this.#subagentTurns.filter(({ turnId }) => turnId !== turn.id),
-        { threadId, turnId: turn.id, rootTurnId: turn.rootTurnId, isOver: !isStart }
-      ];
       return;
     }
-    if (isStart) {
+    if (notification.method === 'turn/started') {
       this.#active = turn.id;
     } else {
       this.#lastEnded = turn.id;
@@ -62,16 +46,6 @@ export class TurnTracker {
       }
     }
     this.#settle();
-  }
-
-  /** The turns of the subagents that a turn had work for it, also those that are over: a command can go on after one. */
-  subagentTurnsOf(rootTurnId: string): readonly SubagentTurn[] {
-    return this.#subagentTurns.filter((turn) => turn.rootTurnId === rootTurnId);
-  }
-
-  /** Whether a turn of a subagent has ended. */
-  isOver(subagentTurnId: string): boolean {
-    return this.#subagentTurns.some(({ turnId, isOver }) => turnId === subagentTurnId && isOver);
   }
 
   beginStart(): void {

@@ -681,6 +681,7 @@ export const de: Messages = {
     commit: 'Commit',
     pullRequest: 'Pull Request',
     pullRequests: 'Pull Requests',
+    waitForSubagents: 'Auf Subagenten warten',
     added: '{{path}} hinzugefügt',
     updated: '{{path}} bearbeitet',
     deleted: '{{path}} gelöscht',

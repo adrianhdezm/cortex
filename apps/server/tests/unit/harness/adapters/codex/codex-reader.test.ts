@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CodexEvent } from '@cortex/codex-agent';
 
-import { CodexEventReader, type CodexResumeData } from '../../../../../src/harness/adapters/codex/codex-reader.ts';
+import { CodexEventReader, type CodexResumeData, codexResumeDataSchema } from '../../../../../src/harness/adapters/codex/codex-reader.ts';
 import type { HarnessEvent } from '../../../../../src/harness/harness.interface.ts';
 
 /** Reads events with only the fields the helper uses, in order, with one reader. */
@@ -108,6 +108,57 @@ describe('codex-reader', () => {
         type: 'turn_ended',
         turn: { outcome: 'completed', inputTokens: 200, cachedInputTokens: 100, cacheWriteInputTokens: 70, outputTokens: 10 }
       }
+    ]);
+  });
+
+  it('counts what a subagent took once, by its total, and keeps what comes after the turn for the next one, also in another session', () => {
+    // Arrange
+    const used = (total: number, last: number): [string, Record<string, unknown>] => {
+      const [method, params] = tokens(total, 0, 0);
+      const { tokenUsage } = params as { tokenUsage: Record<string, unknown> };
+      return [method, { threadId: 'sub', tokenUsage: { ...tokenUsage, last: { ...noTokens, inputTokens: last } } }];
+    };
+
+    // Act: it had 500 before this session, and Codex says its 1500 twice.
+    const events = read(
+      undefined,
+      started('t1'),
+      turnStarted,
+      used(1500, 1000),
+      used(1500, 1000),
+      tokens(100, 0, 0),
+      turnCompleted(),
+      used(1700, 200)
+    );
+    const last = events.at(-1);
+    const kept = last?.type === 'session_resumable' ? codexResumeDataSchema.parse(last.state.data) : undefined;
+    const next = read(kept, started('t1'), turnStarted, tokens(150, 0, 0), turnCompleted());
+
+    // Assert
+    expect(events.find(({ type }) => type === 'turn_ended')).toMatchObject({ turn: { inputTokens: 1100 } });
+    expect(kept).toMatchObject({ threadId: 't1', tokensSoFar: { inputTokens: 100 }, subagentTokens: { inputTokens: 200 } });
+    expect(next).toMatchObject([
+      { type: 'turn_started' },
+      { type: 'session_resumable', state: { data: { tokensSoFar: { inputTokens: 150 } } } },
+      { type: 'turn_ended', turn: { inputTokens: 250 } }
+    ]);
+    expect(next[1]).not.toHaveProperty('state.data.subagentTokens');
+  });
+
+  it('reads the wait for subagents as a tool that runs meanwhile, and none of their other tools', () => {
+    const wait = { id: 'w1', type: 'collabAgentToolCall', tool: 'wait' };
+
+    const events = read(
+      undefined,
+      turnStarted,
+      itemStarted({ ...wait, id: 'l1', tool: 'listAgents', status: 'inProgress' }),
+      itemStarted({ ...wait, status: 'inProgress' }),
+      itemCompleted({ ...wait, status: 'completed' })
+    );
+
+    expect(events.slice(1)).toEqual([
+      { type: 'tool_started', toolUseId: 'w1', toolName: 'wait_agent', nativeToolName: 'collabAgentToolCall', toolInput: {} },
+      { type: 'tool_finished', toolUseId: 'w1', isError: false }
     ]);
   });
 

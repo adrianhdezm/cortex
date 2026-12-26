@@ -59,7 +59,7 @@ export class CodexSession implements HarnessSession {
   async interrupt(): Promise<void> {
     const { commandErrors } = await this.#running.interrupt();
     for (const err of commandErrors) {
-      logger.warn({ err }, 'codex command did not stop');
+      logger.warn({ err }, 'codex command or subagent did not stop');
     }
   }
 

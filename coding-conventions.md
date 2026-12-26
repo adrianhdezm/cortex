@@ -892,7 +892,8 @@ Boundaries, enforced in the package's `eslint.config.js`:
   wrote, and says so; the next message starts it again.
 - **A subagent of Codex has a thread of its own, whose events come with the thread's**, on the same connection. So whatever reads the
   events of `@cortex/codex-agent` looks at their `threadId`: a subagent's turn neither starts nor ends one of the thread's, and what it
-  says and does is not shown. Its tokens count for the turn.
+  says and does is not shown. Its tokens count for the turn, or for the next one when Codex says of them only after it has ended. The
+  thread's own wait for its subagents is a tool, `WAIT_TOOL`: a message that is to go now is given to the agent meanwhile.
 - **A command can outlive its turn**, and Codex says when it ends. That belongs to no turn: the reader leaves it out, and a
   `tool_finished` never makes a thread `working`, as no `turn_ended` would follow.
 - **A new tool goes in `TOOLS`**, in `claude.constants.ts`, with the input that sums it up in the client's `helpers/tool-call.helper.ts` and its icon in

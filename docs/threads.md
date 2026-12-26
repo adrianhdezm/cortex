@@ -28,7 +28,7 @@ A message sent during a turn waits for its end. **Send now** gives it to the age
 
 ## Stop, rewind, edit and retry
 
-- **Stop** ends the turn, the commands it started and the subagents that work for it. What an earlier turn left running goes on.
+- **Stop** ends the turn, the commands it started and the subagents that work for it. What an earlier turn left running goes on, but for a subagent this one wrote to.
 - **Rewind** takes a message and everything after it out of the thread for good. The agent goes on as if it was never said.
 - **Edit** does the same, and sends the new wording in its place.
 - **Retry**, after a turn that failed or was cut off, sends the message that began it again.
@@ -40,6 +40,6 @@ Rewinding to a message that was sent into a turn with **Send now** has the agent
 ## What keeps running
 
 - A thread's agent goes on when you close the page. Its process ends after 30 minutes without a turn, and the next message starts it again where it left off.
-- A command left running in the background ends with that process. It also ends when you change the model or the effort, update the skills, rewind the thread, or change which MCP servers the agent has.
+- A command left running in the background ends with that process, and so does a subagent of Codex that goes on after the turn. The thread does not show that one is at work. It also ends when you change the model or the effort, update the skills, rewind the thread, or change which MCP servers the agent has.
 - When the server stops during a turn, the turn ends as interrupted. What the agent had written by then is kept.
 - Cortex keeps what the agent gave each tool and whether it failed, not what the tool answered.

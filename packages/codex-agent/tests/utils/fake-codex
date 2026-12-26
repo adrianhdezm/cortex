@@ -10,7 +10,8 @@
 // is forked for the same reasons or not, and has no turn whose id starts with `missing-`.
 //
 // One with `helper` has a subagent work for it first, in a thread and a turn of its own. A `busy helper` runs a command until it is
-// interrupted, which a `stuck helper` refuses, and a `leaving helper` leaves one running; as with Codex, interrupting the turn it works for leaves it at work.
+// interrupted, a `tardy helper` is one that starts only once that turn was interrupted, and `write to it` sends the last one something
+// more, which it takes into the turn it is on. A `stuck helper` cannot be interrupted, and a `leaving helper` is done, and leaves a command running; as with Codex, interrupting the turn it works for leaves it at work.
 //
 // As Codex, it refuses to interrupt a turn that has not begun, which one with `late` does a while after its start was answered.
 // It takes a message into the turn under way, with `turn/steer`, and refuses one for any other; a turn that says `ends when steered`
@@ -68,6 +69,7 @@ let hanging;
 const sleeping = new Map();
 /** The turns of subagents that wait to be interrupted, by their ids. */
 const helping = new Map();
+let lastHelper;
 let nextProcess = 1;
 let hasExperimentalApi = false;
 /** Answers the client gave to this fake's own requests, by id. */
@@ -138,9 +140,10 @@ async function ask(method, params) {
 
 function help(rootTurnId, text) {
   const [threadId, turnId] = [`thread-${randomUUID()}`, `turn-${randomUUID()}`];
+  lastHelper = threadId;
   const end = (status) => notify('turn/completed', { threadId, turn: turnOf(turnId, status, null, rootTurnId) });
   notify('turn/started', { threadId, turn: turnOf(turnId, 'inProgress', null, rootTurnId) });
-  if (text.includes('busy') || text.includes('stuck')) {
+  if (['busy', 'stuck', 'tardy'].some((kind) => text.includes(kind))) {
     startSleep(turnId, false, threadId);
     helping.set(turnId, { end, isStuck: text.includes('stuck') });
     return;
@@ -160,7 +163,10 @@ function help(rootTurnId, text) {
     outputTokens: 7,
     reasoningOutputTokens: 0
   };
-  notify('thread/tokenUsage/updated', { threadId, turnId, tokenUsage: { total: last, last, modelContextWindow: null } });
+  // Twice, as Codex does around a compaction.
+  for (let times = 0; times < 2; times += 1) {
+    notify('thread/tokenUsage/updated', { threadId, turnId, tokenUsage: { total: last, last, modelContextWindow: null } });
+  }
   end('completed');
 }
 
@@ -172,15 +178,19 @@ async function runTurn(turnId, text) {
     process.stderr.write('the fake crashed\n');
     process.exit(3);
   }
-  if (text.includes('helper')) {
+  if (text.includes('helper') && !text.includes('tardy')) {
     help(turnId, text);
+  }
+  if (text.includes('write to it')) {
+    const activity = { id: 'a1', type: 'subAgentActivity', kind: 'interacted', agentThreadId: lastHelper, agentPath: '/root/helper' };
+    item(turnId, activity, activity);
   }
   if (text.includes('sleep')) {
     startSleep(turnId, text.includes('stubborn'));
   }
   if (text.includes('hang')) {
     const status = await new Promise((resolve) => {
-      hanging = { turnId, resolve, endsWhenSteered: text.includes('ends when steered') };
+      hanging = { turnId, resolve, endsWhenSteered: text.includes('ends when steered'), text };
     });
     addTokens(turnId);
     complete(turnId, status, null);
@@ -287,6 +297,11 @@ const handlers = {
       return { error: { code: -32600, message: 'no active turn to interrupt' } };
     }
     if (hanging?.turnId === turnId) {
+      if (hanging.text.includes('tardy')) {
+        // It was starting as the interrupt came.
+        const { text } = hanging;
+        setTimeout(() => help(turnId, text), 20);
+      }
       hanging.resolve('interrupted');
       hanging = undefined;
     }

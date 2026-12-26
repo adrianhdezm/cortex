@@ -41,7 +41,8 @@ describe('tool-call.helper', () => {
     ['WebFetch', 'WebFetch'],
     ['cortex_git: commit', 'Commit'],
     ['cortex_git: propose_pull_request', 'Pull request'],
-    ['cortex_git: pull_requests', 'Pull requests']
+    ['cortex_git: pull_requests', 'Pull requests'],
+    ['wait_agent', 'Wait for subagents']
   ])('calls %s %s', (toolName, label) => {
     expect(toolLabel(toolName)).toBe(label);
   });

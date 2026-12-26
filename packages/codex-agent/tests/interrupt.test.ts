@@ -158,6 +158,49 @@ describe('query, interrupted', () => {
     expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
   });
 
+  it('stops a subagent that starts only once the turn was interrupted, with the command it runs', async () => {
+    const { prompt, running, events, done, turnsEnded } = start(folder);
+    prompt.push('hang with a tardy helper');
+    await vi.waitFor(() => {
+      expect(events.map(({ method }) => method)).toContain('turn/started');
+    });
+
+    await running.interrupt();
+    await turnsEnded(2);
+    await vi.waitFor(() => {
+      expect(events.filter(({ method }) => method === 'item/completed')).toHaveLength(1);
+    });
+    prompt.close();
+    await done;
+
+    expect(events.filter(({ method }) => method === 'turn/started')).toHaveLength(2);
+    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(1);
+  });
+
+  it.each([
+    ['stops a subagent of an earlier turn that the turn wrote to', 'hang, write to it', 1],
+    ['leaves one at work that it did not', 'hang', 0]
+  ])('%s', async (_case, message, count) => {
+    // Arrange
+    const { prompt, running, events, done, turnsEnded } = start(folder);
+    prompt.push('ask a busy helper');
+    await turnsEnded(1);
+    prompt.push(message);
+    await vi.waitFor(() => {
+      expect(events.filter(({ method }) => method === 'turn/started')).toHaveLength(3);
+    });
+
+    // Act
+    await running.interrupt();
+    await turnsEnded(2 + count);
+    prompt.close();
+    await done;
+
+    // Assert
+    expect(requests('turn/interrupt')).toHaveLength(1 + count);
+    expect(requests('thread/backgroundTerminals/terminate')).toHaveLength(count);
+  });
+
   it('says that it could not stop a subagent, and ends its command all the same', async () => {
     const { prompt, running, events, done } = start(folder);
     prompt.push('hang with a stuck helper');

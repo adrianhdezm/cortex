@@ -49,4 +49,18 @@ test.describe('threads', () => {
     await expect(main(page).getByText(WHOLE_REPLY).first()).toBeVisible();
     await expect(main(page)).not.toContainText('Answer 1: pears');
   });
+
+  test('gives Codex a message that is to go now while it waits for a subagent', async ({ page }) => {
+    await startThread(page, 'Codex');
+    await askSubagent(page, 'run: sleep 25');
+    await expect(main(page).getByText(WHOLE_REPLY).first()).toBeVisible();
+    await say(page, 'call: collaboration wait_agent {"timeout_ms":60000}');
+    await expect(main(page)).toContainText('Wait for subagents');
+
+    await say(page, 'apples');
+    await queued(page).getByRole('button', { name: 'Send now' }).click();
+
+    await expect(main(page)).toContainText('Answer 3: apples');
+    await expect(queued(page)).toHaveCount(0);
+  });
 });

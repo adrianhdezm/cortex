@@ -4,8 +4,9 @@ import { CodexRpcError } from './codex-rpc-error.ts';
 import type { ServerNotification } from './generated/ServerNotification.ts';
 import type { CodexEvent, Interrupted, QueryInput, QueryOptions } from './query-options.ts';
 import { open, processFor, toUserInput } from './query-setup.ts';
-import { RunningCommands } from './running-commands.ts';
-import { type SubagentTurn, TurnTracker } from './turn-tracker.ts';
+import { type CommandProcess, RunningCommands } from './running-commands.ts';
+import { type SubagentTurn, SubagentTurns } from './subagent-turns.ts';
+import { TurnTracker } from './turn-tracker.ts';
 
 type Item =
   | { readonly type: 'event'; readonly event: ServerNotification }
@@ -20,9 +21,12 @@ export class CodexQuery {
   readonly #options: QueryOptions;
   readonly #items = new AsyncQueue<Item>();
   readonly #turns = new TurnTracker();
+  readonly #subagents = new SubagentTurns();
   readonly #commands = new RunningCommands();
   #server: AppServer | undefined;
   #threadId: string | undefined;
+  /** The turns that were interrupted. What Codex still starts for one, as it was about to, is ended as it comes. */
+  readonly #stoppedTurns = new Set<string>();
   #isClosed = false;
 
   constructor(prompt: AsyncIterable<QueryInput>, options: QueryOptions) {
@@ -38,7 +42,9 @@ export class CodexQuery {
     const server = new AppServer(processFor(this.#options), {
       notification: (event) => {
         this.#turns.observe(event);
+        this.#subagents.observe(event);
         this.#commands.observe(event);
+        this.#endLate(server, event);
         this.#items.push({ type: 'event', event });
       },
       exit: (error) => {
@@ -50,6 +56,7 @@ export class CodexQuery {
       const started = await open(server, this.#options);
       this.#threadId = started.thread.id;
       this.#turns.follow(started.thread.id);
+      this.#subagents.follow(started.thread.id);
       yield { method: 'query/started', params: started };
       void this.#pump(server, started.thread.id);
       yield* this.#notifications();
@@ -110,31 +117,59 @@ export class CodexQuery {
       }
       return NOTHING_LEFT;
     }
-    const subagentTurns = this.#turns.subagentTurnsOf(turnId);
-    const stopped = await Promise.allSettled(
-      subagentTurns.filter(({ isOver }) => !isOver).map((turn) => this.#interruptSubagent(server, turn))
-    );
-    const ended = await this.#endCommands(server, [turnId, ...subagentTurns.map((turn) => turn.turnId)]);
-    const reasons = [...stopped, ...ended].flatMap((outcome): unknown[] => (outcome.status === 'rejected' ? [outcome.reason] : []));
+    // From here on what comes late is ended as it comes, so this is all there is by now.
+    const subagentTurns = this.#subagents.workingFor(turnId);
+    for (const id of [turnId, ...subagentTurns.map((turn) => turn.turnId)]) {
+      this.#stoppedTurns.add(id);
+    }
+    const processes = this.#commands.processesOf([turnId, ...subagentTurns.map((turn) => turn.turnId)]);
+    const outcomes = await Promise.allSettled([
+      ...subagentTurns.filter(({ isOver }) => !isOver).map((turn) => this.#interruptSubagent(server, turn)),
+      ...processes.map((process) => this.#endCommand(server, process))
+    ]);
+    const reasons = outcomes.flatMap((outcome): unknown[] => (outcome.status === 'rejected' ? [outcome.reason] : []));
     return { commandErrors: reasons.map((reason) => (reason instanceof Error ? reason : new Error(String(reason)))) };
   }
 
+  /** Ends a subagent or a command that starts for a turn that was interrupted: Codex can be about to start one as it is asked to stop. */
+  #endLate(server: AppServer, { method, params }: ServerNotification): void {
+    if (method === 'turn/started') {
+      const { threadId, turn } = params;
+      if (threadId !== this.#threadId && this.#isStopped(turn.id)) {
+        this.#withoutAnswer(this.#interruptSubagent(server, { threadId, turnId: turn.id }));
+      }
+    } else if (method === 'item/started' && this.#isStopped(params.turnId)) {
+      const { item, threadId } = params;
+      if (item.type === 'commandExecution' && item.processId !== null) {
+        this.#withoutAnswer(this.#endCommand(server, { threadId, processId: item.processId }));
+      }
+    }
+  }
+
+  #isStopped(turnId: string): boolean {
+    return this.#stoppedTurns.has(turnId) || this.#stoppedTurns.has(this.#subagents.rootOf(turnId));
+  }
+
+  /** For what is ended late: whoever asked for the interrupt may have had its answer, so there is nobody to tell that it failed. */
+  #withoutAnswer(ending: Promise<unknown>): void {
+    ending.catch(() => undefined);
+  }
+
   /** Stops a subagent that works for a turn that was interrupted, which Codex leaves at work. */
-  async #interruptSubagent(server: AppServer, { threadId, turnId }: SubagentTurn): Promise<void> {
+  async #interruptSubagent(server: AppServer, { threadId, turnId }: Pick<SubagentTurn, 'threadId' | 'turnId'>): Promise<void> {
     try {
       await server.request('turn/interrupt', { threadId, turnId });
     } catch (err) {
       // As above.
-      if (!this.#turns.isOver(turnId)) {
+      if (!this.#subagents.isOver(turnId)) {
         throw err;
       }
     }
   }
 
-  /** Ends the commands of turns that were interrupted, which Codex leaves running. Not with `clean`, which ends those of every turn. */
-  #endCommands(server: AppServer, turnIds: readonly string[]): Promise<PromiseSettledResult<unknown>[]> {
-    const processes = this.#commands.processesOf(turnIds);
-    return Promise.allSettled(processes.map((process) => server.request('thread/backgroundTerminals/terminate', { ...process })));
+  /** Ends a command of a turn that was interrupted, which Codex leaves running. Not with `clean`, which ends those of every turn. */
+  async #endCommand(server: AppServer, { threadId, processId }: CommandProcess): Promise<void> {
+    await server.request('thread/backgroundTerminals/terminate', { threadId, processId });
   }
 
   /** Asks for the turn of a message, and settles once it has begun. */
