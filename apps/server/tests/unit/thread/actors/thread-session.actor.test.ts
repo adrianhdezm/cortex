@@ -253,26 +253,19 @@ describe('thread.actor, its session and its agent', () => {
       expect(agents[0]).toMatchObject({ isClosed: true, sent: ['one'] });
     });
 
-    it('is kept by name with each message whose turn starts, and told with it; a message no turn answers has none', async () => {
-      // Arrange
-      const { agents, events, lastEventIs, liveThread, messagesOf, threadId } = setUp();
+    it('is kept by name with each message whose turn starts, and told with it', async () => {
+      const { agents, events, liveThread, messagesOf, threadId } = setUp();
       liveThread.send('one');
       liveThread.send('two', { model: 'claude-fable-5-2' });
       agents[0]?.emit(turnEnded());
       await vi.waitFor(() => {
         expect(agents[1]?.sent).toEqual(['two']);
       });
-      liveThread.send('three');
-
-      // Act
-      void agents[1]?.close();
-      await lastEventIs('agent_failed');
 
       // Assert
       const kept = [
         ['one', 'claude-opus-5-5'],
-        ['two', 'claude-fable-5-2'],
-        ['three', null]
+        ['two', 'claude-fable-5-2']
       ];
       expect(messagesOf(threadId).map(({ content, model }) => [content, model])).toEqual(kept);
       const told = events.flatMap((event) => (event.type === 'message_added' ? [[event.message.content, event.message.model]] : []));

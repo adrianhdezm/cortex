@@ -665,6 +665,7 @@ export const es: Messages = {
       queued: 'En cola',
       sendNow: 'Enviar ahora',
       sendNowHint: 'El agente lo lee en este turno, en cuanto termine la herramienta que está usando, en vez de después del turno.',
+      startHint: 'Empieza un turno con él. Los demás mensajes en cola van después.',
       isNextHint: 'Ya solicitado: el agente lo lee con la próxima herramienta que use o al empezar el siguiente turno.',
       edit: 'Editar mensaje en cola',
       editHint: 'Lo saca de la cola y lo pone en el cuadro de mensaje.',

@@ -1,4 +1,4 @@
-import { AGENTS, expect, main, say, startThread, test } from './utils/test.ts';
+import { AGENTS, expect, main, queued, say, startThread, test } from './utils/test.ts';
 
 test.describe('restart', () => {
   for (const agent of AGENTS) {
@@ -34,6 +34,25 @@ test.describe('restart', () => {
       await expect(main(page)).not.toContainText('Interrupted');
       await expect(main(page).getByText('Write slowly')).toHaveCount(1);
       await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+    });
+
+    test(`has messages wait on for ${agent} when the server is killed, and sends none until asked to`, async ({ app, page }) => {
+      await startThread(page, agent);
+      await say(page, 'Write slowly');
+      await expect(main(page)).toContainText('word3 ');
+      await say(page, 'apples');
+      await say(page, 'pears');
+      await expect(queued(page)).toHaveCount(2);
+
+      await app.stop('SIGKILL');
+      await app.start();
+      await expect(main(page)).toContainText('Interrupted');
+      await expect(queued(page)).toHaveText([/apples.*Queued/, /pears.*Queued/]);
+      await expect(main(page)).not.toContainText('Answer');
+      await queued(page).nth(1).getByRole('button', { name: 'Send now' }).click();
+
+      await expect(main(page)).toContainText(/Interrupted.*Answer \d: .*pears.*Answer \d: .*apples/s);
+      await expect(queued(page)).toHaveCount(0);
     });
   }
 });

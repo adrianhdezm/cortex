@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HarnessEvent } from '../../../../src/harness/harness.interface.ts';
 import { turnEnded } from '../../../utils/fake-harness.ts';
@@ -149,16 +149,71 @@ describe('thread.actor, with messages that wait', () => {
     expect(opened(liveThread)).toMatchObject({ queuedMessages: [{ content: 'three' }] });
   });
 
-  it('says what was to go now first when the agent dies, with the others that waited', async () => {
+  it('has them wait on when the agent dies, unsaid, those that were to go now first', async () => {
     // Arrange
-    const { agents, lastEventIs, liveThread, messagesOf, threadId } = waiting();
+    const { agents, events, liveThread, messagesOf, threadId } = waiting();
     liveThread.sendNow(THREE);
 
     // Act
     void agents[0]?.close();
-    await lastEventIs('agent_failed');
+    await vi.waitFor(() => {
+      expect(events.map(({ type }) => type)).toContain('agent_failed');
+    });
 
     // Assert
+    const left = [
+      { content: 'three', files: [], commandId: THREE, isNext: false },
+      { content: 'two', files: [], commandId: TWO, isNext: false }
+    ];
+    expect(events.at(-1)).toEqual({ type: 'queue_changed', threadId, queuedMessages: left });
+    expect(messagesOf(threadId).map(({ content }) => content)).toEqual(['one']);
+    expect(opened(liveThread)).toMatchObject({ isWorking: false, queuedMessages: left });
+    expect(agents).toHaveLength(1);
+  });
+
+  it('starts a turn with one that was left waiting once it is sent now, and has the others follow it', async () => {
+    // Arrange
+    const { agents, lastEventIs, liveThread, messagesOf, threadId } = waiting();
+    void agents[0]?.close();
+    await lastEventIs('agent_failed');
+
+    // Act
+    liveThread.sendNow(THREE);
+    const started = { sent: [...(agents[1]?.sent ?? [])], opened: opened(liveThread) };
+    agents[1]?.emit(turnEnded());
+    await lastEventIs('turn_started');
+
+    // Assert
+    expect(started).toMatchObject({ sent: ['three'], opened: { isWorking: true, queuedMessages: [{ content: 'two' }] } });
+    expect(agents[1]?.sent).toEqual(['three', 'two']);
     expect(messagesOf(threadId).map(({ content }) => content)).toEqual(['one', 'three', 'two']);
+  });
+
+  it('takes one that was left waiting out of the queue, with no turn under way', async () => {
+    // Arrange
+    const { agents, daos, lastEventIs, liveThread, threadId } = waiting();
+    void agents[0]?.close();
+    await lastEventIs('agent_failed');
+
+    // Act
+    liveThread.unqueue(TWO);
+
+    // Assert
+    expect(opened(liveThread)).toMatchObject({ isWorking: false, queuedMessages: [{ content: 'three' }] });
+    expect(daos.threadQueuedMessageDao.listByThread({ threadId })).toMatchObject([{ content: 'three' }]);
+  });
+
+  it('has a message wait on when the harness its turn would run on is not set up, and says why', async () => {
+    // Arrange
+    const { agents, daos, lastEventIs, liveThread, threadId } = waiting();
+    void agents[0]?.close();
+    await lastEventIs('agent_failed');
+    daos.threadDao.update({ id: threadId, harness: 'codex' });
+
+    // Act and assert
+    expect(() => {
+      liveThread.sendNow(TWO);
+    }).toThrow('This thread runs on Codex, which is not set up on this server.');
+    expect(opened(liveThread)).toMatchObject({ isWorking: false, queuedMessages: [{ content: 'two' }, { content: 'three' }] });
   });
 });

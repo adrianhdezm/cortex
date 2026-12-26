@@ -668,6 +668,7 @@ export const de: Messages = {
       queued: 'In der Warteschlange',
       sendNow: 'Jetzt senden',
       sendNowHint: 'Der Agent liest sie noch in dieser Runde, sobald das aktuelle Tool fertig ist, statt erst danach.',
+      startHint: 'Beginnt eine Runde damit. Die anderen Nachrichten in der Warteschlange folgen.',
       isNextHint: 'Schon angefordert: Der Agent liest sie mit dem nächsten Tool, das er verwendet, oder zu Beginn der nächsten Runde.',
       edit: 'Nachricht in der Warteschlange bearbeiten',
       editHint: 'Holt sie aus der Warteschlange in das Nachrichtenfeld.',

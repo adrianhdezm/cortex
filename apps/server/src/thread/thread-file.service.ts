@@ -137,7 +137,7 @@ export class ThreadFileService {
 
   /**
    * Clears up what a server that was killed left: what is on the disk without a row, as it was on its way or being removed, goes, and
-   * the files of messages that waited and were lost go with no message again. Called before a file can come, as one has no row until then.
+   * the files of messages that were never saved go with no message again. Called before a file can come, as one has no row until then.
    */
   removeLeftOvers(): void {
     this.#fileDao.detachUnsaid();

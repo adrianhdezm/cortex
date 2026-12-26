@@ -173,7 +173,7 @@ describe('thread.actor', () => {
     expect(opened(liveThread)).toMatchObject({ isWorking: true, queuedMessages: [] });
   });
 
-  it('keeps what its agent had written of a reply when it dies, before what waited for that reply', async () => {
+  it('keeps what its agent had written of a reply when it dies, and has what waited for that reply wait on', async () => {
     const { agents, lastEventIs, liveThread, messagesOf, threadId } = setUp();
 
     liveThread.send('one');
@@ -183,9 +183,13 @@ describe('thread.actor', () => {
     void agents[0]?.close();
     await lastEventIs('agent_failed');
 
-    expect(messagesOf(threadId).map(({ content }) => content)).toEqual(['one', 'Half a', 'two']);
+    expect(messagesOf(threadId).map(({ content }) => content)).toEqual(['one', 'Half a']);
     // Also told to who comes later, whom nobody told that it died.
-    expect(opened(liveThread)).toMatchObject({ isWorking: false, turns: [{ outcome: 'failed' }] });
+    expect(opened(liveThread)).toMatchObject({
+      isWorking: false,
+      turns: [{ outcome: 'failed' }],
+      queuedMessages: [{ content: 'two' }]
+    });
   });
 
   it('reports each time its agent starts working and is done, also by dying', async () => {
@@ -326,20 +330,6 @@ describe('thread.actor', () => {
     // Assert
     expect(afterFirst).toMatchObject({ isWorking: true, queuedMessages: [{ content: 'three' }] });
     expect(messagesOf(threadId).map(({ content }) => content)).toEqual(['one', 'First.', 'two', 'Second.', 'three']);
-  });
-
-  it('says what waited when the agent dies, though it is gone', async () => {
-    // Arrange
-    const { agents, lastEventIs, liveThread, messagesOf, threadId } = setUp();
-    liveThread.send('one');
-    liveThread.send('two');
-
-    // Act
-    void agents[0]?.close();
-    await lastEventIs('agent_failed');
-
-    // Assert
-    expect(messagesOf(threadId).map(({ content }) => content)).toEqual(['one', 'two']);
   });
 
   it.each<[HarnessEvent, ServerEvent['type'][]]>([

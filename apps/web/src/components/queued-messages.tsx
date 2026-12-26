@@ -1,7 +1,7 @@
 import { ArrowUpIcon, PencilIcon, XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import type { QueuedMessage } from '@cortex/protocol';
+import { HARNESS_NAME, type QueuedMessage } from '@cortex/protocol';
 
 import { Hint } from '~/components/hint';
 import { MessageFiles } from '~/components/message-files';
@@ -9,7 +9,10 @@ import { Bubble, BubbleContent } from '~/components/ui/bubble';
 import { Button } from '~/components/ui/button';
 import { Message, MessageContent, MessageFooter } from '~/components/ui/message';
 import { TooltipTrigger } from '~/components/ui/tooltip';
+import { useMissingHarness } from '~/hooks/use-missing-harness';
 import { t } from '~/i18n/i18n';
+import { useAgentList } from '~/state/agent-list/agent-list.context';
+import { statusOf } from '~/state/agent-list/agent-list.selectors';
 import { useOpenThread, useOpenThreadActions } from '~/state/open-thread/open-thread.context';
 
 interface QueueButtonProps {
@@ -47,24 +50,56 @@ function QueueButton({ name, description, isDisabled, onClick, children }: Queue
   );
 }
 
-/**
- * A message that waits, in a bubble like the one it will be said in, with a dashed border as it is not said yet. Under it: whether
- * it only waits or goes next, and what can be done with it. Sending it now gives it to the agent in the turn under way, editing
- * takes it out of the queue and into the message box, and removing takes it out unsaid, which asks nothing: it was never said.
- */
-function QueuedMessageItem({ message }: { readonly message: QueuedMessage }) {
-  const { isConnected, editRequest, editedMessage } = useOpenThread();
-  const { sendNow, editQueued, unqueue } = useOpenThreadActions();
-  const { content, files, commandId, isNext } = message;
-  // One at a time: the message box holds the one that is edited.
-  const isEditing = editRequest !== null || editedMessage !== null;
+/** Has a message that waits go to the agent now: in the turn under way, or as the start of one, for which its harness must be set up. */
+function SendNowButton({ message: { commandId, isNext } }: { readonly message: QueuedMessage }) {
+  const { status, isConnected } = useOpenThread();
+  const { sendNow } = useOpenThreadActions();
+  const { harnesses } = useAgentList();
+  const missingHarness = useMissingHarness();
+  // The turn under way has its harness.
+  const missing = status === 'idle' ? missingHarness : null;
 
-  const whySendNow = (): string => {
+  const why = (): string => {
     if (!isConnected) {
       return t('common.offline');
     }
-    return isNext ? t('messages.queue.isNextHint') : t('messages.queue.sendNowHint');
+    if (isNext) {
+      return t('messages.queue.isNextHint');
+    }
+    if (missing !== null) {
+      return t(statusOf(missing, harnesses) === 'refused' ? 'harness.threadRefused' : 'harness.threadNotSetUp', {
+        name: HARNESS_NAME[missing]
+      });
+    }
+    // They are left with no turn to wait for once the server stopped or the agent died in it.
+    return status === 'idle' ? t('messages.queue.startHint') : t('messages.queue.sendNowHint');
   };
+
+  return (
+    <QueueButton
+      name={t('messages.queue.sendNow')}
+      description={why()}
+      isDisabled={!isConnected || isNext || missing !== null}
+      onClick={() => {
+        sendNow(commandId);
+      }}
+    >
+      <ArrowUpIcon />
+    </QueueButton>
+  );
+}
+
+/**
+ * A message that waits, in a bubble like the one it will be said in, with a dashed border as it is not said yet. Under it: whether
+ * it only waits or goes next, and what can be done with it. Editing takes it out of the queue and into the message box, and removing
+ * takes it out unsaid, which asks nothing: it was never said.
+ */
+function QueuedMessageItem({ message }: { readonly message: QueuedMessage }) {
+  const { isConnected, editRequest, editedMessage } = useOpenThread();
+  const { editQueued, unqueue } = useOpenThreadActions();
+  const { content, files, commandId, isNext } = message;
+  // One at a time: the message box holds the one that is edited.
+  const isEditing = editRequest !== null || editedMessage !== null;
   const whyEdit = (): string => {
     if (!isConnected) {
       return t('common.offline');
@@ -87,16 +122,7 @@ function QueuedMessageItem({ message }: { readonly message: QueuedMessage }) {
         )}
         <MessageFooter className="gap-0.5 px-0">
           <span className="mr-1.5 font-normal">{isNext ? t('messages.queue.next') : t('messages.queue.queued')}</span>
-          <QueueButton
-            name={t('messages.queue.sendNow')}
-            description={whySendNow()}
-            isDisabled={!isConnected || isNext}
-            onClick={() => {
-              sendNow(commandId);
-            }}
-          >
-            <ArrowUpIcon />
-          </QueueButton>
+          <SendNowButton message={message} />
           <QueueButton
             name={t('messages.queue.edit')}
             description={whyEdit()}
