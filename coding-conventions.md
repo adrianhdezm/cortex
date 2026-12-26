@@ -779,7 +779,8 @@ Boundaries, enforced in the package's `eslint.config.js`:
   `HarnessService.fromSettings`, or in `privatePaths` in `harness/adapters/harness.factory.ts` when it is a harness's own. `config.ts` reads the variable too, into
   `HarnessConfig`.
 - **An agent reads what is listed, and not all but what is forbidden**: its folder, `readPaths` of `Harness.start`, which the thread machine
-  gives it, its skills, and programs, `TOOL_FOLDERS` in the home folder and `READABLE_DIRS`. So something new that Cortex keeps for a
+  gives it, its skills, and programs, `TOOL_FOLDERS` in the home folder, `gitFiles` and `READABLE_DIRS`. Before a folder goes in `TOOL_FOLDERS`, find out
+  whether its tool can keep a login there, and list only parts of one that can. So something new that Cortex keeps for a
   thread is out of reach until its session is given it. `e2e/tests/reads.spec.ts` holds both real agents to it. Each does it its own way:
   - Claude's setting `blockReadsOutsideWorkingDirectories` holds its file tools to the list, wherever a link leads, and closes the home folder
     to commands. Outside of that commands read what is in none of the `closedFolders`. A command that names a file with a `Read` rule against it

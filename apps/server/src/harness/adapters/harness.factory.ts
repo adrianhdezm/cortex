@@ -19,6 +19,8 @@ export interface HarnessSettings extends HarnessConfig {
   readonly appFiles: readonly string[];
   /** The folders with what the threads have, of which an agent may read only what its session is given. */
   readonly threadFolders: readonly string[];
+  /** The files git reads for every repository, wherever they are: agents run it. */
+  readonly gitFiles: readonly string[];
 }
 
 /** The harnesses there are, whether or not they are logged in, and what they start with unless something else is picked. */
@@ -35,7 +37,7 @@ export interface HarnessSet {
  * Throws when a folder agents are to read has something of the app's in it, which they would then read too.
  */
 export function harnessesFrom(settings: HarnessSettings): HarnessSet {
-  const { appFiles, threadFolders, harnessHome, readableDirs, claude, codex, defaultHarness } = settings;
+  const { appFiles, threadFolders, gitFiles, harnessHome, readableDirs, claude, codex, defaultHarness } = settings;
   const ofApp = [...appFiles, ...threadFolders, harnessHome.claude, harnessHome.codex];
   for (const folder of readableDirs) {
     const held = ofApp.find((place) => isWithin(place, [folder]) || isWithin(folder, [place]));
@@ -46,7 +48,7 @@ export function harnessesFrom(settings: HarnessSettings): HarnessSet {
     }
   }
   const home = homedir();
-  const readPaths = [...TOOL_FOLDERS.map((folder) => path.join(home, folder)), ...readableDirs];
+  const readPaths = [...TOOL_FOLDERS.map((folder) => path.join(home, folder)), ...gitFiles, ...readableDirs];
   // What agents are kept from reading: the files of the app, and what the other harness keeps. Of its own folder Codex needs some
   // to run commands, so only the login and the transcripts in it are private.
   const kept: Record<HarnessId, string[]> = {
@@ -62,7 +64,7 @@ export function harnessesFrom(settings: HarnessSettings): HarnessSet {
         'claude',
         new ClaudeHarness(harnessHome.claude, {
           privatePaths: kept.claude,
-          closedFolders: [...threadFolders, path.join(harnessHome.claude, 'projects')],
+          closedFolders: [...threadFolders, harnessHome.claude],
           readPaths,
           login: claude
         })

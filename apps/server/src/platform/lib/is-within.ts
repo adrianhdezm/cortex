@@ -6,7 +6,8 @@ export function isWithin(folder: string, parents: readonly string[]): boolean {
   const realOf = (wanted: string): string => {
     const absolute = path.resolve(wanted);
     return existsSync(absolute) || path.dirname(absolute) === absolute
-      ? realpathSync(absolute)
+      ? // As it is written on the disk: macOS finds a folder by another case too.
+        realpathSync.native(absolute)
       : path.join(realOf(path.dirname(absolute)), path.basename(absolute));
   };
   const real = realOf(folder);

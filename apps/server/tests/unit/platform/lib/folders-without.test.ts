@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -28,5 +28,15 @@ describe('folders-without', () => {
     );
 
     expect(given.sort()).toEqual(expected.map((folder) => path.join(root, folder)));
+  });
+
+  it('follows no link that leads back up, and keeps one that leads elsewhere', () => {
+    symlinkSync(root, path.join(root, 'app/current'));
+    symlinkSync('.', path.join(root, 'app/self'));
+    symlinkSync(path.join(root, 'tools'), path.join(root, 'app/tools'));
+
+    const given = foldersWithout(root, [path.join(root, 'app/data')]);
+
+    expect(given.sort()).toEqual(['app/src', 'app/tools', 'tools'].map((folder) => path.join(root, folder)));
   });
 });

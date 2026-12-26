@@ -27,6 +27,9 @@ export const SYSTEM_FOLDERS = [
   '/opt',
   '/usr/local',
   '/snap',
+  '/home/linuxbrew/.linuxbrew',
+  // Where fnm puts its links on Linux.
+  `/run/user/${String(process.getuid?.() ?? 0)}/fnm_multishells`,
   '/Library',
   '/Applications',
   '/private/var/db',

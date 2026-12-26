@@ -19,10 +19,10 @@ Commands run in the sandbox of Claude or of Codex. Claude cannot run on a machin
 
 ### What agents can read
 
-- **Your home folder is closed**, but for where common tools are installed, as `~/.nvm`, `~/.cargo/bin` and pnpm's store, and git's settings. When a tool is somewhere else, or agents should read a folder of yours, name it in `READABLE_DIRS` in `.env`. The list is `TOOL_FOLDERS` in [harness.constants.ts](../apps/server/src/harness/harness.constants.ts).
+- **Your home folder is closed**, but for where common tools are installed, as `~/.nvm`, `~/.cargo/bin` and pnpm's store, and git's settings with the files they include. **Keep no token in `~/.gitconfig`**, as agents can read it. When a tool is somewhere else, or agents should read a folder of yours, name it in `READABLE_DIRS` in `.env`. The list is `TOOL_FOLDERS` in [harness.constants.ts](../apps/server/src/harness/harness.constants.ts).
 - **To show an agent a file**, attach it to a message.
 - **Outside the home folder**, the commands of Claude can read what your account can, as on another disk. Those of Codex read programs alone, and so do not reach it.
-- **The temporary folders are shared**: what one thread leaves in `/tmp`, another can read.
+- **The temporary folders are shared**: what one thread leaves in `/tmp`, another can read. So can it what Claude keeps there of a command that runs in the background.
 
 ### Setup commands
 

@@ -33,16 +33,22 @@ export const SANDBOX_VARIABLES = {
  * to have a login in it, so of a folder that has one only parts are here, as of `~/.cargo`. `READABLE_DIRS` adds to these.
  */
 export const TOOL_FOLDERS = [
-  // Git ends when it cannot read its settings.
+  // Not all of the folder: git can keep logins there.
   '.gitconfig',
-  '.config/git',
+  '.config/git/config',
+  '.config/git/ignore',
+  '.config/git/attributes',
   'bin',
   '.local/bin',
   '.local/lib',
   '.local/share/fnm',
   '.local/share/mise',
   '.local/share/pnpm',
-  '.local/share/uv',
+  // Not all of the folder: it has the logins of `uv auth`.
+  '.local/share/uv/python',
+  '.local/share/uv/tools',
+  // What fnm puts on the path are links here, or in the folders of caches.
+  '.local/state/fnm_multishells',
   '.asdf',
   '.bun/bin',
   '.bun/install/cache',
@@ -55,7 +61,9 @@ export const TOOL_FOLDERS = [
   '.cargo/env',
   '.cargo/git',
   '.cargo/registry',
-  '.config/mise',
+  // Not all of the folder: it can have tokens.
+  '.config/mise/config.toml',
+  '.config/mise/conf.d',
   '.deno/bin',
   '.fnm',
   '.m2/repository',
@@ -70,10 +78,14 @@ export const TOOL_FOLDERS = [
   '.volta',
   'go/bin',
   'go/pkg',
+  'Library/Application Support/fnm',
+  'Library/Caches/fnm_multishells',
   'Library/Caches/go-build',
   'Library/Caches/ms-playwright',
   'Library/Caches/pnpm',
   'Library/pnpm',
+  'Library/Python',
+  'anaconda3',
   'miniconda3',
   'miniforge3'
 ] as const;
