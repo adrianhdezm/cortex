@@ -83,7 +83,13 @@ export function claudeOptionsIn(
         allowLocalBinding: false
       }
     },
-    env: { ...process.env, ...SANDBOX_VARIABLES, ...(mcp === undefined ? {} : { [MCP_PASS_VARIABLE]: mcp.pass }) },
+    // A limit on the steps of a turn that the machine sets for its own Claude Code is not for the threads.
+    env: {
+      ...process.env,
+      CLAUDE_CODE_MAX_TURNS: undefined,
+      ...SANDBOX_VARIABLES,
+      ...(mcp === undefined ? {} : { [MCP_PASS_VARIABLE]: mcp.pass })
+    },
     // Keeps the machine's own Claude Code settings, hooks and CLAUDE.md files out of the thread.
     settingSources: [],
     // Keeps out the connectors of the Claude account too, which the sources do not cover: tens of thousands of tokens in every
