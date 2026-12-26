@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 
 import type { CodexGateway } from './gateway.ts';
@@ -11,10 +11,13 @@ export interface CodexCredentials {
 
 /**
  * Whether Codex has what it needs to log in: a key, or what `codex login` kept in `home`, its `CODEX_HOME`. That login is for OpenAI
- * only: with a gateway, Codex would send its tokens there.
+ * only: with a gateway, Codex would send its tokens there. An empty file is no login: Codex's sandbox for Linux can leave one in its
+ * place when it is killed.
  */
 export function hasCredentials(home: string, { apiKey, gateway }: CodexCredentials): boolean {
-  return apiKey !== undefined || (gateway === undefined && existsSync(path.join(home, 'auth.json')));
+  return (
+    apiKey !== undefined || (gateway === undefined && (statSync(path.join(home, 'auth.json'), { throwIfNoEntry: false })?.size ?? 0) > 0)
+  );
 }
 
 /** Throws rather than have Codex send a saved login to a gateway. */

@@ -787,6 +787,8 @@ Boundaries, enforced in the package's `eslint.config.js`:
     is refused whole.
   - Codex's commands read only what is in its profile. In its sandbox for Linux nothing can be read within a folder that is closed, so
     none is closed there: `SYSTEM_FOLDERS` are given without the `closedFolders` in them, by `foldersWithout`.
+    A path of the profile that is missing, where commands can write, as in `/tmp`, is an empty file while a sandbox runs, and stays one if
+    that is killed: `makeHomeFolders` makes those in Codex's home first, so a folder there that goes in the profile goes in `OWN_FOLDERS`.
 - **Commands have no network**, and cannot open a port or reach this machine's: the server asks for no login. The agents' own web
   tools are not commands, and work.
 - **What both sandboxes were found to do**, on macOS, for when commands are to reach more:
