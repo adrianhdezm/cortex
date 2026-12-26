@@ -1,10 +1,18 @@
 import type { CommonToolName, ModelId } from '@cortex/protocol';
 
+import { SANDBOX_VARIABLES } from '../../harness.constants.ts';
+
 /** The model of an agent that names none, when `.env` does not either. */
 export const DEFAULT_MODEL: ModelId<'claude'> = 'claude-opus-5-5';
 
 /** Where Claude is, when `.env` names no gateway. */
 export const ANTHROPIC_URL = 'https://api.anthropic.com';
+
+/**
+ * What a session's environment sets over the server's own. A limit on the steps of a turn, which the machine may set for its own Claude
+ * Code, is not for the threads.
+ */
+export const CLAUDE_VARIABLES = { ...SANDBOX_VARIABLES, CLAUDE_CODE_MAX_TURNS: undefined };
 
 /** What an agent has, and what runs without asking: nobody can answer a permission prompt, so anything else is refused. */
 export const TOOLS = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'];

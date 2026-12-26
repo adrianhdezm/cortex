@@ -6,9 +6,9 @@ import path from 'node:path';
 import { effortOn } from '@cortex/protocol';
 
 import type { ClaudeLogin } from '../../harness.config.ts';
-import { CREDENTIAL_VARIABLES, MCP_PASS_VARIABLE, SANDBOX_VARIABLES } from '../../harness.constants.ts';
+import { CREDENTIAL_VARIABLES, MCP_PASS_VARIABLE } from '../../harness.constants.ts';
 import type { AgentProfile, McpAccess } from '../../harness.interface.ts';
-import { FREE_TOOLS, SKILL_TOOL, TOOLS } from './claude.constants.ts';
+import { CLAUDE_VARIABLES, FREE_TOOLS, SKILL_TOOL, TOOLS } from './claude.constants.ts';
 
 export interface ClaudeHarnessOptions {
   /** What agents cannot read. */
@@ -31,6 +31,8 @@ export interface ClaudePlaces {
  * The skills are a plugin to Claude, the folder they are in, which it names each of them for. Only those of the agent are on: the
  * SDK's own, and any other it finds, are neither listed nor taken up.
  *
+ * Nothing limits how many steps a turn takes, `maxTurns`, as with Codex: a long task is no failure, and the user has Stop.
+ *
  * The options go on Claude's command line, so its MCP servers name the variable that has the pass, and not the pass.
  */
 export function claudeOptionsIn(
@@ -46,7 +48,6 @@ export function claudeOptionsIn(
     cwd,
     model,
     ...(asked === null ? {} : { effort: asked }),
-    maxTurns: 100,
     // Replies are shown as they are written.
     includePartialMessages: true,
     systemPrompt: instructions,
@@ -82,7 +83,7 @@ export function claudeOptionsIn(
         allowLocalBinding: false
       }
     },
-    env: { ...process.env, ...SANDBOX_VARIABLES, ...(mcp === undefined ? {} : { [MCP_PASS_VARIABLE]: mcp.pass }) },
+    env: { ...process.env, ...CLAUDE_VARIABLES, ...(mcp === undefined ? {} : { [MCP_PASS_VARIABLE]: mcp.pass }) },
     // Keeps the machine's own Claude Code settings, hooks and CLAUDE.md files out of the thread.
     settingSources: [],
     // Keeps out the connectors of the Claude account too, which the sources do not cover: tens of thousands of tokens in every

@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { claudeOptionsIn } from '../../../../../src/harness/adapters/claude/claude-options.ts';
 import type { AgentProfile } from '../../../../../src/harness/harness.interface.ts';
@@ -20,6 +20,16 @@ describe('claude-options', () => {
     ['none for a model that takes none', 'claude-haiku-4-5', 'high', undefined]
   ] as const)('asks its model for an effort: %s', (_case, model, effort, expected) => {
     expect(claudeOptionsIn({ cwd }, { privatePaths }, { ...profile, model, effort }).effort).toBe(expected);
+  });
+
+  it('limits no turn to a number of steps, as a long task would end as failed', () => {
+    vi.stubEnv('CLAUDE_CODE_MAX_TURNS', '3');
+
+    const { env, ...given } = claudeOptionsIn({ cwd }, { privatePaths }, profile);
+
+    expect(given).not.toHaveProperty('maxTurns');
+    expect(env?.CLAUDE_CODE_MAX_TURNS).toBeUndefined();
+    vi.unstubAllEnvs();
   });
 
   it('runs every command in the sandbox, without the keys', () => {
