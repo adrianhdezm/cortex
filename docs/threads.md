@@ -40,6 +40,7 @@ Rewinding to a message that was sent into a turn with **Send now** has the agent
 ## What keeps running
 
 - A thread's agent goes on when you close the page. Its process ends after 30 minutes without a turn, and the next message starts it again where it left off.
-- A command left running in the background ends with that process, and so does a subagent of Codex that goes on after the turn. The thread does not show that one is at work. It also ends when you change the model or the effort, update the skills, rewind the thread, or change which MCP servers the agent has.
+- A command left running in the background ends with that process. It also ends when you change the model or the effort, update the skills, rewind the thread, or change which MCP servers the agent has.
 - When the server stops during a turn, the turn ends as interrupted. What the agent had written by then is kept.
+- A subagent of Codex that goes on after the turn ends with the agent's process too. The thread does not show that one is at work.
 - Cortex keeps what the agent gave each tool and whether it failed, not what the tool answered.
