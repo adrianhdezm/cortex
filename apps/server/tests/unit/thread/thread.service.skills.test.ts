@@ -201,6 +201,30 @@ describe('thread.service: the skills of a thread', () => {
     expect(agents[1]).toMatchObject({ profile: { skills: [{ version: 2 }] }, resumedFrom: { data: 'session-1' } });
   });
 
+  it('are taken again with a message that waited and is sent now, as the first one after a rewind to the first', async () => {
+    // Arrange: the agent dies in the turn of `one`, with `two` waiting.
+    const { agents, agentService, skillService, threads, open } = startServer();
+    const skill = skillService.create(notes);
+    const { id: agentId } = agentService.create({ ...reviewer, skillIds: [skill.id] });
+    const { id } = threads.create();
+    const [thread, two] = [open(id), crypto.randomUUID()];
+    thread.send('one', { agentId });
+    thread.send('two', { commandId: two });
+    void agents[0]?.close();
+    await vi.waitFor(() => {
+      expect(thread.status).not.toBe('working');
+    });
+    thread.rewind(threads.history(id).messages[0]?.id ?? '');
+    skillService.update(skill.id, { instructions: 'Keep them short.' });
+
+    // Act
+    thread.sendNow(two);
+
+    // Assert
+    expect(threads.skillsOf(id)).toMatchObject([{ version: 2, instructions: 'Keep them short.' }]);
+    expect(agents[1]?.sent).toEqual(['two']);
+  });
+
   it('leave the session as it is when the thread takes the same again', async () => {
     const { agents, agentService, skillService, threads, open } = startServer();
     const skill = skillService.create(notes);

@@ -110,4 +110,24 @@ describe('thread-registry.actor', () => {
     expect(liveCount()).toBe(0);
     expect(registry.getSnapshot().status).toBe('active');
   });
+
+  it('starts a thread that is not live for a message that waits in it, and lets go of it when none does', () => {
+    // Arrange
+    const { agents, registry, threads, liveCount, threadId } = startRegistry();
+    const [one, two] = [crypto.randomUUID(), crypto.randomUUID()];
+    threads.saveQueue(
+      threadId,
+      [one, two].map((commandId) => ({ content: commandId, files: [], commandId, isNext: false }))
+    );
+
+    // Act and assert
+    registry.send({ type: 'unqueue', threadId, sendId: one, keepsFiles: false });
+    expect(threads.queueOf(threadId)).toMatchObject([{ commandId: two }]);
+    expect(liveCount()).toBe(0);
+    registry.send({ type: 'send_now', threadId, sendId: one });
+    expect(liveCount()).toBe(0);
+    registry.send({ type: 'send_now', threadId, sendId: two });
+    expect(agents[0]?.sent).toEqual([two]);
+    expect(threads.queueOf(threadId)).toEqual([]);
+  });
 });

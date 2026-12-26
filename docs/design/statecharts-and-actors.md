@@ -25,7 +25,7 @@ returns.
 ```mermaid
 stateDiagram-v2
   [*] --> idle
-  idle --> running: send
+  idle --> running: send, send_now
   state running {
     [*] --> starting
     starting --> answering
@@ -36,7 +36,7 @@ stateDiagram-v2
   running --> idle: turn_ended
   running --> idle: harness_failed, or no worktree
   running --> idle: no answer to a stop in 30 s
-  idle --> done: no harness, no subscribers, nothing waits
+  idle --> done: no harness, no subscribers
   idle --> closed: thread_deleted, close
   running --> closed: thread_deleted, close
   done --> [*]
@@ -52,8 +52,15 @@ and its files out of the thread unless `keepsFiles` says that it will be sent ag
 `send_now` puts one before the others, to go to the harness in the turn under way: while `answering`, at once when a tool call is
 under way, and else as the next one starts. The context has the ids of those that started and have not finished. A turn that ends
 first takes the message from the front of the queue, as any other, and so does one that was asked to stop: `interrupting` gives the
-harness none. Neither command does anything for a message that waits no longer. `done` means the actor has nothing left that only
-it knows: the registry forgets it and the row stays.
+harness none. Neither command does anything for a message that waits no longer.
+
+Each change of the queue is saved, and a message leaves what is saved in the same transaction that saves it as said. An actor starts
+with what is saved. So messages can wait in `idle`: after the server stopped in a turn or was killed, and after `harness_failed`,
+`harness_missing` or a stop that got no answer. Nothing sends them there by itself. A `send_now` starts a turn with one, a `send`
+with a new message, and the others follow at each `turn_ended`. An `unqueue` works there too. A `send_now` there is refused by
+`ThreadService` when the harness is not set up, so the message goes on waiting. One exception: after a stop the harness refused, its
+agent lives on, and the `turn_ended` it still sends has the next message follow it. `done` means the actor has nothing left that
+only it knows: the registry forgets it and the row stays.
 
 In `idle`, `thread_rewound` ends the harness, whose session knows what was taken out of the thread, and tells every subscriber the
 thread as it is now, with the `subscribed` a client gets when it comes. The next message starts a harness that goes back to where

@@ -203,7 +203,13 @@ export function MessageList() {
     );
   }
   if (entries.length === 0) {
-    return <EmptyThread />;
+    // Messages can wait in a thread with none, once it was rewound to its first.
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <EmptyThread />
+        <QueuedMessages className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-6" />
+      </div>
+    );
   }
 
   return <ScrolledMessages />;

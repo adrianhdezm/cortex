@@ -4,6 +4,7 @@ import type { DbClient } from '../../platform/database/client.ts';
 import type { IdInput } from '../../platform/database/dao.interface.ts';
 import { type CreateThreadFileInput, type ThreadFileModel, threadFile } from './thread-file.schema.ts';
 import { threadMessage } from './thread-message.schema.ts';
+import { threadQueuedMessage } from './thread-queued-message.schema.ts';
 
 export class ThreadFileDao {
   readonly #db: DbClient;
@@ -49,10 +50,15 @@ export class ThreadFileDao {
       .run();
   }
 
-  /** Does so for the files of each `send` that no message was saved of. */
+  /** Does so for the files of each `send` that no message was saved of, neither one that was said nor one that waits. */
   detachUnsaid(): void {
     const said = this.#db.select({ commandId: threadMessage.commandId }).from(threadMessage).where(isNotNull(threadMessage.commandId));
-    this.#db.update(threadFile).set({ commandId: null }).where(notInArray(threadFile.commandId, said)).run();
+    const waiting = this.#db.select({ commandId: threadQueuedMessage.commandId }).from(threadQueuedMessage);
+    this.#db
+      .update(threadFile)
+      .set({ commandId: null })
+      .where(and(notInArray(threadFile.commandId, said), notInArray(threadFile.commandId, waiting)))
+      .run();
   }
 
   delete({ id }: IdInput): void {

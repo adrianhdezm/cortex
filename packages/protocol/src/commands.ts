@@ -21,9 +21,10 @@ export const MAX_MESSAGE_LENGTH = 100_000;
  *
  * A `send_now` and an `unqueue` are about a message that waits for the agent's turn to end, which they name by the id of its
  * `send`. The first has it go to the agent in the turn under way: at once while the agent uses a tool, as a `message_added`, and
- * else with the next tool it uses, or as the next turn when the turn ends first; until then a `queue_changed` says it is next. The
- * second takes it out of the queue, which a `queue_changed` says, and its files out of the thread unless they are kept. Neither is refused for a message that waits no longer: its turn
- * has started by then, as its `message_added` said.
+ * else with the next tool it uses, or as the next turn when the turn ends first; until then a `queue_changed` says it is next. With
+ * no turn under way it starts one, and is refused when the thread's harness is not set up. The second takes it out of the queue, which
+ * a `queue_changed` says, and its files out of the thread unless they are kept. Neither is refused for a message that waits no longer:
+ * its turn has started by then, as its `message_added` said.
  */
 export const clientCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({

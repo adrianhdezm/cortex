@@ -636,7 +636,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **The thread registry is the one way to a live thread, and only `ThreadService` has it.** The service sends it what the clients ask and
   the facts of what it did. A test of the registry itself starts its own. It
   starts a thread actor with the first command for a thread, forwards each event to the thread it names, and forgets the actor once
-  it ends itself, which a thread does once it has no harness, nobody follows it and no message waits. A thread knows a client by
+  it ends itself, which a thread does once it has no harness and nobody follows it. A thread knows a client by
   the id of its connection, and tells it with the `notify` that `ThreadService` is given. `main.ts` connects that to
   `platform/transport/socket/connections.ts`, which the socket server fills.
 - **What can be refused is refused before an event is sent**, by an ordinary throw: a thread that is gone, one the client does not
@@ -867,10 +867,13 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **The database keeps what was said, the tools the agent used and what each turn took**, with the thread's tokens as their sum. A tool
   call is saved as it starts and again as it finishes, with its input but not its output. One that was cut short stays `running`.
 - **A harness can use a tool call's id again in a later turn**, as Codex does: an id means the last call that has it.
-- **A message sent while the agent works waits in the thread machine**; nothing refuses it. The client shows it at the end of the thread.
+- **A message sent while the agent works waits in the thread machine**, and in `thread_queued_messages`; nothing refuses it. The client shows it at the end of the thread.
   It is saved and given to the agent, as a `message_added`, only once its turn starts, so each reply is saved after the
   message it answers; until then it is a `message_queued`. Given sooner, the SDK would answer it within the turn it is on. An
   `unqueue` takes it out, unsaid.
+- **What waits outlives the turn, and is never sent by itself.** When the server stops or is killed, or the agent dies, the messages
+  wait on, `queueOf` gives them to the next thread machine, and the user decides: a `send_now` or a `send` starts a turn, and the
+  others follow it. `ThreadMessageDao.create` takes a message that is said out of the queue, so a server killed in between has it once.
 - **A `send_now` has a message that waits go to the agent in the turn under way, while a tool call is under way**: at once when one
   is, and else with the next one that starts. The message goes before the others meanwhile, `isNext`, and starts the next turn when
   the turn ends first. That is when both harnesses read one within the turn, as the real ones showed against the stand-in models:

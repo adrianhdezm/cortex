@@ -38,7 +38,8 @@ export interface ThreadContext extends ThreadInput {
   /**
    * Messages that wait for the agent's turn to end, each then saved and given a turn of its own. The agent does not have them yet: it
    * would answer one within the turn it is on. Saved at once, they would come before the reply they wait for. Those that were asked
-   * to go now are first, and are for the turn under way: they go to the agent with the next tool it uses.
+   * to go now are first, and are for the turn under way: they go to the agent with the next tool it uses. All are saved as they
+   * wait. Those that are left with no turn under way, as the server stopped or the agent died, wait until the user goes on.
    */
   readonly queue: readonly QueuedMessage[];
   /** The tool calls of the turn that have started and not finished, by their ids: the agent takes a message in once one has. */
@@ -61,7 +62,7 @@ export type ThreadEvent =
   | { readonly type: 'unsubscribe'; readonly connectionId: string }
   | ({ readonly type: 'send' } & SentMessage)
   | { readonly type: 'stop' }
-  /** A message that waits, named by the id of its `send`, is to go to the agent in the turn under way. */
+  /** A message that waits, named by the id of its `send`, is to go to the agent in the turn under way, or to start one. */
   | { readonly type: 'send_now'; readonly sendId: string }
   /** A message that waits, named the same way, is not to be said after all, or in another wording: its files are then kept. */
   | { readonly type: 'unqueue'; readonly sendId: string; readonly keepsFiles: boolean }

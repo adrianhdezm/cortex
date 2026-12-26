@@ -37,6 +37,44 @@ describe('thread.service', () => {
     return events[0];
   }
 
+  it('has the messages that waited wait on after a restart, in their order, and sends none until the user goes on', async () => {
+    for (const isKilled of [false, true]) {
+      // Arrange
+      const before = startServer();
+      const { id } = before.threads.create();
+      const [two, three] = [crypto.randomUUID(), crypto.randomUUID()];
+      const live = before.open(id);
+      live.send('one');
+      live.send('two', { commandId: two });
+      live.send('three', { commandId: three });
+      live.sendNow(three);
+
+      // Act: one that is killed closes nothing.
+      if (!isKilled) {
+        await before.close();
+      }
+      const after = startServer();
+      const thread = after.open(id);
+      const waiting = opened(thread);
+      const agentsBefore = after.agents.length;
+      thread.send('four');
+
+      // Assert
+      expect(waiting).toMatchObject({
+        messages: [{ content: 'one' }],
+        isWorking: false,
+        queuedMessages: [
+          { content: 'three', commandId: three, isNext: false },
+          { content: 'two', commandId: two, isNext: false }
+        ]
+      });
+      expect(agentsBefore).toBe(0);
+      expect(after.agents[0]?.sent).toEqual(['four']);
+      expect(opened(thread)).toMatchObject({ isWorking: true, queuedMessages: [{ content: 'three' }, { content: 'two' }] });
+      await after.close();
+    }
+  });
+
   it('keeps a thread whose agent finished unseen as finished after a restart, until someone opens it', async () => {
     // Arrange
     const before = startServer();
@@ -77,17 +115,6 @@ describe('thread.service', () => {
       messages: [{ role: 'user', content: 'hi' }],
       turns: [{ outcome: 'interrupted', seq: (message?.seq ?? 0) + 1 }]
     });
-  });
-
-  it('keeps a message that waited for the turn the server stopped in', () => {
-    const { threads, open, closeAll } = startServer();
-    const { id } = threads.create();
-    open(id).send('one');
-    open(id).send('two');
-
-    closeAll();
-
-    expect(daos.threadMessageDao.listByThread({ threadId: id }).map(({ content }) => content)).toEqual(['one', 'two']);
   });
 
   it('keeps what the agent had written of a reply when the server stops, unless it was blank', async () => {

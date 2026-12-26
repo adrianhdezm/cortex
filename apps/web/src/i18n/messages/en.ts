@@ -654,6 +654,7 @@ export const en = {
       queued: 'Queued',
       sendNow: 'Send now',
       sendNowHint: 'The agent reads it in this turn, once the tool it is using is done, instead of after the turn.',
+      startHint: 'Starts a turn with it. The other queued messages follow.',
       isNextHint: 'Asked for: the agent reads it with the next tool it uses, or at the start of the next turn.',
       edit: 'Edit queued message',
       editHint: 'Takes it out of the queue and into the message box.',
