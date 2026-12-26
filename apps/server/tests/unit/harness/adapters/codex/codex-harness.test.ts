@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CodexHarness } from '../../../../../src/harness/adapters/codex/codex-harness.ts';
 import type { CodexHarnessOptions } from '../../../../../src/harness/adapters/codex/codex-options.ts';
-import type { AgentProfile, HarnessEvent, HarnessSession, JsonValue } from '../../../../../src/harness/harness.interface.ts';
+import type { AgentProfile, HarnessSession, JsonValue, SessionEvent } from '../../../../../src/harness/harness.interface.ts';
 import { logger } from '../../../../../src/platform/logger.ts';
 
 const profile: AgentProfile = { model: 'gpt-6.1-sol', effort: null, instructions: 'Be brief.', skills: [], mcpServers: [] };
@@ -26,7 +26,7 @@ interface LogEntry {
 
 /** Drives a session through `@cortex/codex-agent` and its fake `codex app-server`, keeping every event it gives. */
 function follow(session: HarnessSession) {
-  const events: HarnessEvent[] = [];
+  const events: SessionEvent[] = [];
   void (async () => {
     for await (const event of session.events) {
       events.push(event);
@@ -81,6 +81,17 @@ describe('codex-harness', () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
+  it('says that a command its turn left running still runs', async () => {
+    const session = new CodexHarness(home, { codexPath: FAKE_CODEX }).start({ cwd: folder, profile });
+    const { events, turnsEnded } = follow(session);
+
+    session.prompt('leave sleep');
+    await turnsEnded(1);
+    await session.close();
+
+    expect(events.filter(({ type }) => type === 'commands_changed')).toEqual([{ type: 'commands_changed', areRunning: true }]);
+  });
+
   it('runs each message as a turn of one Codex thread, in the workspace, sandboxed, with the app’s instructions', async () => {
     // Arrange
     const session = new CodexHarness(home, { codexPath: FAKE_CODEX }).start({
@@ -115,7 +126,9 @@ describe('codex-harness', () => {
       { type: 'session_resumable', state: { harness: 'codex', data: { threadId } } },
       { type: 'turn_started' },
       { type: 'tool_started', toolName: 'bash', toolInput: { command: 'ls' } },
+      { type: 'commands_changed', areRunning: true },
       { type: 'tool_finished', isError: false },
+      { type: 'commands_changed', areRunning: false },
       { type: 'text_delta', text: 'You said:' },
       { type: 'text_delta', text: ' run ls' },
       { type: 'text', text: 'You said: run ls' },

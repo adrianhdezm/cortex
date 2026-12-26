@@ -862,8 +862,11 @@ Boundaries, enforced in the package's `eslint.config.js`:
   the thread was given, as it was made or with `PATCH /api/threads/:id`, is its own: no message changes it, and a rewind keeps it.
 - **An edited message is a `send` with `rewindTo`**, the message it takes the place of. `ThreadService` checks all that can refuse,
   the rewind and what the message chooses, before it changes anything: a thread is not rewound for a message it then does not take.
-- **A session idle for `IDLE_SESSION_MS` is closed**, and the next message continues it. The harness machine closes it itself,
-  from `ready`, and its thread forgets it; closing on purpose is not a failure, so its end says nothing to the clients.
+- **A session idle for `IDLE_SESSION_MS` is closed**, and the next message continues it. One with a command running in the background,
+  which closing would end, is kept longer, and any is closed `BUSY_SESSION_MS` after its last turn, as a watcher never ends. Each
+  harness says whether one runs with `commands_changed`, a `SessionEvent` and no `HarnessEvent`: it goes to the harness machine alone.
+  That machine closes the session itself, from `ready`, and its thread forgets it; closing on purpose is not a failure, so its end says
+  nothing to the clients.
 - **The database keeps what was said, the tools the agent used and what each turn took**, with the thread's tokens as their sum. A tool
   call is saved as it starts and again as it finishes, with its input but not its output. One that was cut short stays `running`.
 - **A harness can use a tool call's id again in a later turn**, as Codex does: an id means the last call that has it.

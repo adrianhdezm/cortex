@@ -72,12 +72,16 @@ stateDiagram-v2
   running --> interrupting: interrupt
   running --> ready: turn_ended
   interrupting --> ready: turn_ended
-  ready --> stopped: 30 minutes with no turn
+  ready --> stopped: 30 minutes with no turn, 4 hours while a command runs
   stopped --> [*]
 ```
 
 Both SDKs refuse an interrupt that comes before a turn has begun, which is why `starting` keeps one. What shows that a turn has begun
 is written out in `ready` and `starting`: the turn's start, a piece of text, the text whole, a tool starting, or trouble.
+
+`ready` is `idle`, or `busy` while a command runs in the background, which the session says with `commands_changed`. In `idle` it is
+`stopped` after 30 minutes, and in either 4 hours after it became `ready`. A turn starts both anew. The event is the harness machine's
+alone and is not passed on: a thread shows nothing of it.
 
 ### Events
 

@@ -34,6 +34,12 @@ export const SANDBOX_VARIABLES = {
  */
 export const IDLE_SESSION_MS = 30 * 60_000;
 
+/**
+ * How long one may at most, while such a command runs. Long enough for a long build or test run, and not without end, as a watcher that
+ * was forgotten never ends itself.
+ */
+export const BUSY_SESSION_MS = 4 * 60 * 60_000;
+
 /** How long a login may take to be tried before it counts as one that could not be. */
 export const LOGIN_CHECK_TIMEOUT_MS = 15_000;
 

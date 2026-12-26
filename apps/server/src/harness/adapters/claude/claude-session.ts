@@ -2,7 +2,7 @@ import { type Options, type Query, type SDKUserMessage, getSessionInfo, getSessi
 
 import { AsyncQueue } from '../../../platform/lib/async-queue.ts';
 import { logger } from '../../../platform/logger.ts';
-import type { HarnessEvent, HarnessSession, ResumeState } from '../../harness.interface.ts';
+import type { HarnessSession, ResumeState, SessionEvent } from '../../harness.interface.ts';
 import { BackgroundTasks } from './background-tasks.ts';
 import { type ClaudeSkills, claudePromptOf } from './claude-prompt.ts';
 import { ClaudeEventReader, type ClaudeResumeData, claudeResumeDataSchema } from './claude-reader.ts';
@@ -22,7 +22,7 @@ export interface ClaudeSessionStart {
 
 /** A session with Claude, which starts once its events are read: what it does as the thread shows it, and its messages. */
 export class ClaudeSession implements HarnessSession {
-  readonly events: AsyncIterable<HarnessEvent>;
+  readonly events: AsyncIterable<SessionEvent>;
   readonly #options: Options;
   readonly #resumeFrom: ResumeState | undefined;
   readonly #rewindTo: ResumeState | undefined;
@@ -76,7 +76,7 @@ export class ClaudeSession implements HarnessSession {
     return Promise.resolve();
   }
 
-  async *#run(): AsyncGenerator<HarnessEvent, void> {
+  async *#run(): AsyncGenerator<SessionEvent, void> {
     const continued = await this.#findSession();
     if (this.#resumeFrom && !continued) {
       yield { type: 'session_reset' };
@@ -88,7 +88,7 @@ export class ClaudeSession implements HarnessSession {
     this.#running = started;
     const reader = new ClaudeEventReader(continued?.data);
     for await (const message of started) {
-      this.#tasks.observe(message);
+      yield* this.#tasks.read(message);
       yield* reader.read(message);
     }
   }

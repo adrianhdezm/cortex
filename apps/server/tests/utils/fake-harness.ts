@@ -8,7 +8,8 @@ import type {
   LoginCheck,
   McpAccess,
   OpenMcpAccess,
-  ResumeState
+  ResumeState,
+  SessionEvent
 } from '../../src/harness/harness.interface.ts';
 import { HarnessService } from '../../src/harness/harness.service.ts';
 import type { DbClient } from '../../src/platform/database/client.ts';
@@ -28,11 +29,11 @@ export class FakeHarnessSession implements HarnessSession {
   readonly resumedFrom: ResumeState | undefined;
   readonly rewoundTo: ResumeState | undefined;
   readonly sent: string[] = [];
-  readonly #events = new AsyncQueue<HarnessEvent>();
+  readonly #events = new AsyncQueue<SessionEvent>();
   interrupts = 0;
   isClosed = false;
 
-  get events(): AsyncIterable<HarnessEvent> {
+  get events(): AsyncIterable<SessionEvent> {
     return this.#events;
   }
 
@@ -56,7 +57,7 @@ export class FakeHarnessSession implements HarnessSession {
     return Promise.resolve();
   }
 
-  emit(...events: HarnessEvent[]): void {
+  emit(...events: SessionEvent[]): void {
     for (const event of events) {
       this.#events.push(event);
     }

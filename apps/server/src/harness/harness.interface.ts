@@ -37,13 +37,25 @@ export type HarnessEvent =
   | { readonly type: 'turn_ended'; readonly turn: Turn };
 
 /**
+ * Whether commands the agent started run, each time that changes: those that still do once its turn has ended go on in the background.
+ * For how long its session is kept, and nothing a thread shows. During a turn a harness may tell of those in the background alone.
+ */
+export interface CommandsChanged {
+  readonly type: 'commands_changed';
+  readonly areRunning: boolean;
+}
+
+/** What a session yields: what its agent did, and whether something of it runs on. */
+export type SessionEvent = HarnessEvent | CommandsChanged;
+
+/**
  * A running agent: messages go in through `prompt`, and `events` yields what it does, across turns, until it is closed. One sent
  * during a turn is for that turn: the agent reads it once the tool call under way has ended, and answers it within the turn. With no
  * tool call under way the harnesses differ, Claude keeps it for a turn of its own and Codex leaves the reply it is writing, so the
  * thread machine gives one only while there is.
  */
 export interface HarnessSession {
-  readonly events: AsyncIterable<HarnessEvent>;
+  readonly events: AsyncIterable<SessionEvent>;
   prompt(content: string): void;
   /**
    * Ends the turn under way, with what it runs, also in the background, as `stopped`. What an earlier turn left running goes on.
