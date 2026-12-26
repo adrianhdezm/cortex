@@ -2,6 +2,7 @@ import { createActor, toPromise } from 'xstate';
 
 import {
   DEFAULT_TITLE,
+  HARNESS_NAME,
   type HarnessId,
   type ModelId,
   type NewThread,
@@ -17,7 +18,6 @@ import {
 } from '@cortex/protocol';
 
 import type { AgentService } from '../agent/agent.service.ts';
-import { NO_TOKENS } from '../harness/harness.constants.ts';
 import type { AgentMcpServer, JsonValue } from '../harness/harness.interface.ts';
 import type { HarnessService } from '../harness/harness.service.ts';
 import type { McpServerService } from '../mcp-server/mcp-server.service.ts';
@@ -28,6 +28,7 @@ import type { ProjectService } from '../project/project.service.ts';
 import type { SkillService } from '../skill/skill.service.ts';
 import { type ThreadRegistry, createRegistryMachine } from './actors/thread-registry.actor.ts';
 import { createThreadMachine } from './actors/thread.actor.ts';
+import { endInterruptedTurns } from './helpers/interrupted-turns.helper.ts';
 import { type RewindTarget, rewindTargetIn } from './helpers/rewind-target.helper.ts';
 import { type SavedSession, currentState, toSavedSession } from './helpers/saved-session.helper.ts';
 import { type Sent, type ThreadChoice, chooseFor, effortFor, modelFor, refuseOther } from './helpers/thread-choice.helper.ts';
@@ -123,7 +124,7 @@ export class ThreadService {
   /** Lets threads go live, and ends the turns that were under way when the server last stopped. Called once, before anyone opens a thread. */
   start(): void {
     this.#registry.start();
-    this.#endInterruptedTurns();
+    endInterruptedTurns(this.#daos);
     void this.#worktreeService.removeLeftOvers((threadId) => this.find(threadId) !== null);
   }
 
@@ -218,10 +219,22 @@ export class ThreadService {
 
   /**
    * Has a message that waits for the agent's turn to end, named by the id of its `send`, go to the agent in the turn under way:
-   * as soon as the agent uses a tool, and as the next turn when that one ends first. With no turn under way, it starts one. One that waits no longer is left as it is.
+   * as soon as the agent uses a tool, and as the next turn when that one ends first. With no turn under way it starts one, with the
+   * agent, the model and the effort the thread has, and with the skills of that agent when nothing has been said yet. Throws
+   * `ConflictError`, which says why, when that turn could not run: the message goes on waiting. One that waits no longer is left as
+   * it is.
    */
   sendNow(threadId: string, sendId: string): void {
-    this.requireThread(threadId);
+    const { agentId, harness } = this.requireThread(threadId);
+    if (!this.#isWorking(threadId)) {
+      if (!this.#harnessService.has(harness)) {
+        throw new ConflictError(`This thread runs on ${HARNESS_NAME[harness]}, which is not set up on this server.`);
+      }
+      // As with a first message that is sent: this is one after a rewind to the first.
+      if (!this.hasMessages(threadId)) {
+        this.#takeSkills(threadId, agentId);
+      }
+    }
     this.#registry.send({ type: 'send_now', threadId, sendId });
   }
 
@@ -546,18 +559,6 @@ export class ThreadService {
   /** The thread as it runs, while it is live: only the registry knows it. */
   #live(threadId: string) {
     return this.#registry.getSnapshot().context.threads[threadId]?.getSnapshot();
-  }
-
-  /**
-   * Ends, as `interrupted`, each turn that was under way when the server stopped: no agent runs it any longer. The thread then has
-   * news nobody has seen.
-   */
-  #endInterruptedTurns(): void {
-    const { threadDao, threadTurnDao } = this.#daos;
-    for (const { id } of threadDao.listWithActiveTurn()) {
-      threadTurnDao.create({ threadId: id, outcome: 'interrupted', durationMs: 0, ...NO_TOKENS });
-      threadDao.update({ id, lastFinishedAt: new Date() });
-    }
   }
 
   /**

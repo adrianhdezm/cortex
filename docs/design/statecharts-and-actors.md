@@ -57,8 +57,10 @@ harness none. Neither command does anything for a message that waits no longer.
 Each change of the queue is saved, and a message leaves what is saved in the same transaction that saves it as said. An actor starts
 with what is saved. So messages can wait in `idle`: after the server stopped in a turn or was killed, and after `harness_failed`,
 `harness_missing` or a stop that got no answer. Nothing sends them there by itself. A `send_now` starts a turn with one, a `send`
-with a new message, and the others follow at each `turn_ended`. An `unqueue` works there too. `done` means the actor has nothing left that only
-it knows: the registry forgets it and the row stays.
+with a new message, and the others follow at each `turn_ended`. An `unqueue` works there too. A `send_now` there is refused by
+`ThreadService` when the harness is not set up, so the message goes on waiting. One exception: after a stop the harness refused, its
+agent lives on, and the `turn_ended` it still sends has the next message follow it. `done` means the actor has nothing left that
+only it knows: the registry forgets it and the row stays.
 
 In `idle`, `thread_rewound` ends the harness, whose session knows what was taken out of the thread, and tells every subscriber the
 thread as it is now, with the `subscribed` a client gets when it comes. The next message starts a harness that goes back to where

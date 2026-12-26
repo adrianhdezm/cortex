@@ -412,15 +412,20 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
       'xstate.error.actor.harness': { actions: 'failHarness' },
       thread_deleted: { target: '.closed', actions: 'notifyDeleted' },
       // One that waits no longer has its turn by now, which the clients were told: nothing is left to do for it.
-      unqueue: {
-        guard: { type: 'isQueued', params: ({ event }) => event },
-        actions: [
-          { type: 'removeQueued', params: ({ event }) => event },
-          { type: 'releaseFiles', params: ({ event }) => event },
-          'saveQueue',
-          'notifyQueue'
-        ]
-      },
+      unqueue: [
+        {
+          guard: { type: 'isQueued', params: ({ event }) => event },
+          // Saved before its files go: a save that fails then leaves the message whole.
+          actions: [
+            { type: 'removeQueued', params: ({ event }) => event },
+            'saveQueue',
+            { type: 'releaseFiles', params: ({ event }) => event },
+            'notifyQueue',
+            'checkIdle'
+          ]
+        },
+        { actions: 'checkIdle' }
+      ],
       // The server stops: what was said is kept, and the turn stays marked under way, so that a restart can tell.
       close: { target: '.closed', actions: 'saveUnfinished' }
     },
@@ -431,11 +436,15 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
         on: {
           send: { target: 'running', actions: [{ type: 'setPending', params: ({ event }) => event }, 'saveUserMessage'] },
           // Of those that were left waiting, one starts a turn, and the others follow it.
-          send_now: {
-            guard: { type: 'isQueued', params: ({ event }) => event },
-            target: 'running',
-            actions: [{ type: 'putNext', params: ({ event }) => event }, 'takeQueued', 'saveUserMessage']
-          },
+          send_now: [
+            {
+              guard: { type: 'isQueued', params: ({ event }) => event },
+              target: 'running',
+              actions: [{ type: 'putNext', params: ({ event }) => event }, 'takeQueued', 'saveUserMessage']
+            },
+            // The thread may have been started for it alone.
+            { actions: 'checkIdle' }
+          ],
           agent_replaced: { actions: ['stopHarness', 'forgetHarness'] },
           // Its session knows what was taken out: it ends, and the next one goes back to before that.
           thread_rewound: { actions: ['stopHarness', 'forgetHarness', 'notifyRewound'] },

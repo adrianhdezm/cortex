@@ -26,7 +26,7 @@ A message sent during a turn waits for its end. **Send now** gives it to the age
 - The agent reads it once the tool it is using is done, or with the next tool it uses. If the turn ends first, the message starts the next one.
 - That turn goes on with the model it started with, also when the message named another.
 
-When the server stops or crashes during the turn, or the agent does, the messages go on waiting and **none is sent by itself**. Send one now, and the others follow it as usual. They also follow the next message you write. You can edit or remove them as before.
+When the server stops or crashes during the turn, or the agent does, the messages go on waiting and **none is sent by itself**. Send one now, and the others follow it as usual. They also follow the next message you write, and a **Retry**. You can edit or remove them as before.
 
 ## Stop, rewind, edit and retry
 

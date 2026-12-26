@@ -414,7 +414,8 @@ describe('open-thread', () => {
       )
     ).toEqual({
       ...open,
-      entries: [message, { role: 'user', content: 'And?', files: [], hasWaited: true }],
+      entries: [message],
+      queuedMessages: [{ content: 'And?', files: [], commandId: sendOf('And?'), isNext: false }],
       error: 'Thread not found'
     });
   });

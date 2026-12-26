@@ -202,4 +202,18 @@ describe('thread.actor, with messages that wait', () => {
     expect(opened(liveThread)).toMatchObject({ isWorking: false, queuedMessages: [{ content: 'three' }] });
     expect(daos.threadQueuedMessageDao.listByThread({ threadId })).toMatchObject([{ content: 'three' }]);
   });
+
+  it('has a message wait on when the harness its turn would run on is not set up, and says why', async () => {
+    // Arrange
+    const { agents, daos, lastEventIs, liveThread, threadId } = waiting();
+    void agents[0]?.close();
+    await lastEventIs('agent_failed');
+    daos.threadDao.update({ id: threadId, harness: 'codex' });
+
+    // Act and assert
+    expect(() => {
+      liveThread.sendNow(TWO);
+    }).toThrow('This thread runs on Codex, which is not set up on this server.');
+    expect(opened(liveThread)).toMatchObject({ isWorking: false, queuedMessages: [{ content: 'two' }, { content: 'three' }] });
+  });
 });

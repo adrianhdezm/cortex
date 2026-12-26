@@ -636,7 +636,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **The thread registry is the one way to a live thread, and only `ThreadService` has it.** The service sends it what the clients ask and
   the facts of what it did. A test of the registry itself starts its own. It
   starts a thread actor with the first command for a thread, forwards each event to the thread it names, and forgets the actor once
-  it ends itself, which a thread does once it has no harness, nobody follows it. A thread knows a client by
+  it ends itself, which a thread does once it has no harness and nobody follows it. A thread knows a client by
   the id of its connection, and tells it with the `notify` that `ThreadService` is given. `main.ts` connects that to
   `platform/transport/socket/connections.ts`, which the socket server fills.
 - **What can be refused is refused before an event is sent**, by an ordinary throw: a thread that is gone, one the client does not
