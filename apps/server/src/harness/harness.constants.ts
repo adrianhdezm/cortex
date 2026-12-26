@@ -35,8 +35,8 @@ export const SANDBOX_VARIABLES = {
 export const IDLE_SESSION_MS = 30 * 60_000;
 
 /**
- * How long one may while such a command runs. Long enough for a long build or test run, and
- * not without end, as a watcher that was forgotten never ends itself.
+ * How long one may at most, while such a command runs. Long enough for a long build or test run, and not without end, as a watcher that
+ * was forgotten never ends itself.
  */
 export const BUSY_SESSION_MS = 4 * 60 * 60_000;
 

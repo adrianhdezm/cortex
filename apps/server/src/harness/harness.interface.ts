@@ -37,8 +37,8 @@ export type HarnessEvent =
   | { readonly type: 'turn_ended'; readonly turn: Turn };
 
 /**
- * Whether commands the agent started go on in the background, each time that changes. For how long its session is kept, and nothing a
- * thread shows. During a turn a harness may leave it unsaid until the turn has ended.
+ * Whether commands the agent started run, each time that changes: those that still do once its turn has ended go on in the background.
+ * For how long its session is kept, and nothing a thread shows. During a turn a harness may tell of those in the background alone.
  */
 export interface CommandsChanged {
   readonly type: 'commands_changed';

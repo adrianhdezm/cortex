@@ -17,7 +17,10 @@ export interface HarnessInput {
   readonly parent: HarnessParent;
 }
 
-/** What the machine of a session holds: what it was started with, whether a stop waits for its turn to begin, and whether commands run in the background. */
+/**
+ * What the machine of a session holds: what it was started with, whether a stop waits for its turn to begin, and whether commands run
+ * in the background.
+ */
 export interface HarnessContext extends HarnessInput {
   readonly interruptKept: boolean;
   readonly areCommandsRunning: boolean;

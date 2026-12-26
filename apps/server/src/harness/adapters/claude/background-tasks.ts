@@ -18,7 +18,7 @@ export class BackgroundTasks {
     } else if (message.subtype === 'background_tasks_changed') {
       // All that run now, each time.
       this.#running = message.tasks.map(({ task_id: id }) => id);
-      // One that is `ambient` is Claude's own, and is there whether the agent does something or not.
+      // One that is `ambient` is no work of the agent's, as the SDK says.
       return [{ type: 'commands_changed', areRunning: message.tasks.some(({ ambient }) => ambient !== true) }];
     }
     return [];

@@ -55,4 +55,23 @@ describe('thread.actor, with a command that its agent left running', () => {
     // Assert
     expect([before, agents[0]?.isClosed]).toEqual([false, true]);
   });
+
+  it('has its session closed by then also when commands start and end meanwhile', async () => {
+    // Arrange
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { agents, lastEventIs, liveThread } = setUp();
+    liveThread.send('one');
+    agents[0]?.emit(turnEnded());
+    await lastEventIs('turn_ended');
+
+    // Act
+    for (const _ of Array.from({ length: BUSY_SESSION_MS / IDLE_SESSION_MS })) {
+      agents[0]?.emit({ type: 'commands_changed', areRunning: false }, { type: 'commands_changed', areRunning: true });
+      await new Promise((resolve) => setImmediate(resolve));
+      vi.advanceTimersByTime(IDLE_SESSION_MS);
+    }
+
+    // Assert
+    expect(agents[0]?.isClosed).toBe(true);
+  });
 });

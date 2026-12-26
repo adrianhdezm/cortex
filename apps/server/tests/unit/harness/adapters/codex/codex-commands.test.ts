@@ -23,14 +23,9 @@ describe('codex-commands', () => {
     commands = new CodexCommands();
   });
 
-  it('says nothing of a command that ends within its turn', () => {
-    expect(read(turnStarts('t1'), commandStarts('t1', 'c1'), commandEnds('t1', 'c1'), turnEnds('t1'))).toEqual([]);
-  });
-
-  it('says that one was left running as its turn ends, and once the last of them has ended', () => {
-    expect(read(turnStarts('t1'), commandStarts('t1', 'c1'), commandStarts('t1', 'c2'))).toEqual([]);
-    expect(read(turnEnds('t1'))).toEqual([running]);
-    expect(read(commandEnds('t1', 'c1'))).toEqual([]);
+  it('says that one runs, and that none does once the last of them has ended, also after their turn', () => {
+    expect(read(turnStarts('t1'), commandStarts('t1', 'c1'))).toEqual([running]);
+    expect(read(commandStarts('t1', 'c2'), turnEnds('t1'), commandEnds('t1', 'c1'))).toEqual([]);
     expect(read(commandEnds('t1', 'c2'))).toEqual([over]);
   });
 
@@ -41,14 +36,14 @@ describe('codex-commands', () => {
     expect(read(commandEnds('t1', 'c1'))).toEqual([over]);
   });
 
-  it('says that one ended during a later turn once that turn has ended', () => {
-    read(turnStarts('t1'), commandStarts('t1', 'c1'), turnEnds('t1'));
+  it('keeps one of a turn that was stopped, as of a subagent, until Codex says that it has ended', () => {
+    read(turnStarts('t1'), turnStarts('of-subagent'), commandStarts('of-subagent', 'c1'));
 
-    expect(read(turnStarts('t2'), commandEnds('t1', 'c1'))).toEqual([]);
-    expect(read(turnEnds('t2'))).toEqual([over]);
+    expect(read(turnEnds('of-subagent', 'interrupted'), turnEnds('t1'))).toEqual([]);
+    expect(read(commandEnds('of-subagent', 'c1'))).toEqual([over]);
   });
 
-  it('counts none of a turn that was stopped, whose commands end with it', () => {
-    expect(read(turnStarts('t1'), commandStarts('t1', 'c1'), turnEnds('t1', 'interrupted'))).toEqual([]);
+  it('leaves out what is no command', () => {
+    expect(read(event('item/started', { turnId: 't1', item: { id: 'm1', type: 'agentMessage' } }))).toEqual([]);
   });
 });
