@@ -130,6 +130,9 @@ export interface Harness {
    * `skillsFolder` has the skills of the profile, each in `skills/<name>/` with its `SKILL.md`, as an Agent Skill is laid out. The
    * harness has its SDK read them from there, and tells the agent of them as that SDK does. There is none for an agent without skills.
    *
+   * `readPaths` is what of its thread the agent may read outside of `cwd`, as the files the user attached. Besides that and its skills it
+   * reads programs, and nothing else of the user's or of another thread.
+   *
    * `mcp` has the MCP servers of the profile, whose tools run unasked, as all others do. There is none for an agent without any. One
    * that cannot be reached, now or later, fails no turn.
    *
@@ -139,6 +142,7 @@ export interface Harness {
   start(options: {
     readonly profile: AgentProfile;
     readonly cwd: string;
+    readonly readPaths?: readonly string[] | undefined;
     readonly skillsFolder?: string | undefined;
     readonly mcp?: McpAccess | undefined;
     readonly resumeFrom?: ResumeState;
@@ -152,6 +156,7 @@ export interface SessionStart {
   readonly harnessId: HarnessId;
   readonly profile: AgentProfile;
   readonly cwd: string;
+  readonly readPaths?: readonly string[] | undefined;
   readonly skillsFolder?: string | undefined;
   readonly resumeFrom?: ResumeState;
   readonly rewindTo?: ResumeState;

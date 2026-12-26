@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { claudeOptionsIn } from '../../../../../src/harness/adapters/claude/claude-options.ts';
 import type { AgentProfile } from '../../../../../src/harness/harness.interface.ts';
@@ -20,6 +20,16 @@ describe('claude-options', () => {
     ['none for a model that takes none', 'claude-haiku-4-5', 'high', undefined]
   ] as const)('asks its model for an effort: %s', (_case, model, effort, expected) => {
     expect(claudeOptionsIn({ cwd }, { privatePaths }, { ...profile, model, effort }).effort).toBe(expected);
+  });
+
+  it('limits no turn to a number of steps, as a long task would end as failed', () => {
+    vi.stubEnv('CLAUDE_CODE_MAX_TURNS', '3');
+
+    const { env, ...given } = claudeOptionsIn({ cwd }, { privatePaths }, profile);
+
+    expect(given).not.toHaveProperty('maxTurns');
+    expect(env?.CLAUDE_CODE_MAX_TURNS).toBeUndefined();
+    vi.unstubAllEnvs();
   });
 
   it('runs every command in the sandbox, without the keys', () => {
@@ -82,6 +92,19 @@ describe('claude-options', () => {
   it('keeps private files from the file tools and from commands', () => {
     expect(options.disallowedTools).toEqual(['Read(//app/.env)', 'Read(//app/.env/**)']);
     expect(options.sandbox?.filesystem?.denyRead).toEqual(['/app/.env']);
+  });
+
+  it('lets it read its own folder, what of its thread it is given, its skills and the programs, and closes the rest', () => {
+    const { settings, sandbox } = claudeOptionsIn(
+      { cwd, readPaths: ['/app/data/workspace/.files/a'], skillsFolder: '/app/skills/a/cortex' },
+      { privatePaths, closedFolders: ['/app/data/workspace'], readPaths: ['/home/me/.nvm'] },
+      profile
+    );
+
+    const given = ['/app/data/workspace/.files/a', '/app/skills/a/cortex', '/home/me/.nvm'];
+    expect(settings).toMatchObject({ permissions: { blockReadsOutsideWorkingDirectories: true } });
+    expect(settings).toHaveProperty('permissions.blockReadsExemptPaths', expect.arrayContaining(['/tmp', ...given]));
+    expect(sandbox?.filesystem).toMatchObject({ denyRead: ['/app/.env', '/app/data/workspace'], allowRead: [cwd, ...given] });
   });
 
   it('has no skills, and no tool for them, for an agent without any, and says so: a session it continues may have had some', () => {

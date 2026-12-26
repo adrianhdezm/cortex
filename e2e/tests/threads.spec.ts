@@ -1,5 +1,5 @@
 import { SLOW_WORDS } from './utils/model-script.ts';
-import { AGENTS, expect, main, queued, say, startThread, test, unique } from './utils/test.ts';
+import { AGENTS, askSubagent, expect, main, openRow, queued, say, startThread, test, unique } from './utils/test.ts';
 
 const WHOLE_REPLY = SLOW_WORDS.join(' ');
 
@@ -38,4 +38,29 @@ test.describe('threads', () => {
       await expect(queued(page)).toHaveCount(0);
     });
   }
+
+  test('goes on with the turn of Codex once a subagent is done, and shows nothing it said', async ({ page }) => {
+    await startThread(page, 'Codex');
+    await askSubagent(page, 'pears');
+
+    await expect(main(page).getByText(WHOLE_REPLY).first()).toBeVisible();
+    await expect(openRow(page)).toHaveAttribute('title', 'Waiting for you');
+    await page.reload();
+    await expect(main(page).getByText(WHOLE_REPLY).first()).toBeVisible();
+    await expect(main(page)).not.toContainText('Answer 1: pears');
+  });
+
+  test('gives Codex a message that is to go now while it waits for a subagent', async ({ page }) => {
+    await startThread(page, 'Codex');
+    await askSubagent(page, 'run: sleep 25');
+    await expect(main(page).getByText(WHOLE_REPLY).first()).toBeVisible();
+    await say(page, 'call: collaboration wait_agent {"timeout_ms":60000}');
+    await expect(main(page)).toContainText('Wait for subagents');
+
+    await say(page, 'apples');
+    await queued(page).getByRole('button', { name: 'Send now' }).click();
+
+    await expect(main(page)).toContainText('Answer 3: apples');
+    await expect(queued(page)).toHaveCount(0);
+  });
 });

@@ -9,6 +9,9 @@ const COMMIT_TOOL = 'cortex_git: commit';
 const PULL_REQUESTS_TOOL = 'cortex_git: pull_requests';
 const PULL_REQUEST_TOOL = 'cortex_git: propose_pull_request';
 
+/** Codex's own, with which it waits for its subagents. */
+const WAIT_TOOL = 'wait_agent';
+
 /** What the screen calls a tool that has a common name, and no word for it in each language; any other goes by the harness's own. */
 const TOOL_LABEL: Record<Exclude<CommonToolName, 'fileChange'>, string> = {
   bash: 'Bash',
@@ -49,6 +52,9 @@ export function toolLabel(toolName: string): string {
   }
   if (toolName === PULL_REQUEST_TOOL) {
     return t('tools.pullRequest');
+  }
+  if (toolName === WAIT_TOOL) {
+    return t('tools.waitForSubagents');
   }
   const common = commonToolNameSchema.safeParse(toolName);
   if (!common.success) {

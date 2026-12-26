@@ -28,7 +28,7 @@ export function processFor(options: ProcessOptions): AppServerProcess {
   const overrides = [
     ...toConfigOverrides(options.config ?? {}),
     ...(options.gateway === undefined ? [] : toConfigOverrides(gatewayConfig(options.gateway))),
-    ...(options.permissions === undefined ? [] : permissionOverrides(options.permissions)),
+    ...(options.permissions === undefined ? [] : permissionOverrides(options.permissions, executablePath)),
     // The key given at login stays in the process: a saved login is neither used nor changed.
     ...(options.apiKey === undefined ? [] : ['cli_auth_credentials_store="ephemeral"'])
   ];

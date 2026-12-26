@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BUILT_IN_AGENT_ID } from '../../../../src/agent/agent.constants.ts';
 import { IDLE_SESSION_MS } from '../../../../src/harness/harness.constants.ts';
-import { AGENT_INSTRUCTIONS } from '../../../../src/thread/thread.constants.ts';
+import { AGENT_INSTRUCTIONS, READING_TEXT } from '../../../../src/thread/thread.constants.ts';
 import { sessionResumable, turnEnded } from '../../../utils/fake-harness.ts';
 import { closeTestDbs, setUp } from '../../../utils/thread-setup.ts';
 
@@ -63,6 +63,46 @@ describe('thread.actor, its session and its agent', () => {
       // Assert
       expect(events.slice(eventCount).map(({ type }) => type)).toEqual(['message_added', 'turn_started']);
       expect(agents[1]?.resumedFrom).toEqual({ harness: 'claude', data: { sessionId: 's1' } });
+    });
+
+    it('is saved also when the agent says so between turns, which starts none and keeps it open no longer', async () => {
+      // Arrange
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const { agents, daos, events, lastEventIs, liveThread, threadId } = setUp();
+      liveThread.send('one');
+      agents[0]?.emit(sessionResumable('s1'), turnEnded());
+      await lastEventIs('turn_ended');
+      const eventCount = events.length;
+      vi.advanceTimersByTime(IDLE_SESSION_MS - 60_000);
+
+      // Act
+      agents[0]?.emit(sessionResumable('s1', 'later'));
+      await vi.waitFor(() => {
+        expect(daos.threadSessionDao.get({ threadId })?.resumeState).toEqual({ sessionId: 's1', lastMessageId: 'later' });
+      });
+      const { status } = liveThread;
+      vi.advanceTimersByTime(60_000);
+
+      // Assert
+      await vi.waitFor(() => {
+        expect(agents[0]?.isClosed).toBe(true);
+      });
+      expect(status).toBe('waiting');
+      expect(events).toHaveLength(eventCount);
+    });
+
+    it('is saved also while the agent is being stopped', async () => {
+      const { agents, daos, liveThread, threadId } = setUp();
+      liveThread.send('one');
+      agents[0]?.emit({ type: 'turn_started' });
+      await liveThread.stop();
+
+      agents[0]?.emit(sessionResumable('s1'));
+
+      await vi.waitFor(() => {
+        expect(daos.threadSessionDao.get({ threadId })?.resumeState).toEqual({ sessionId: 's1' });
+      });
+      expect(liveThread.status).toBe('working');
     });
 
     it('stays open while the agent works, however long', () => {
@@ -253,26 +293,19 @@ describe('thread.actor, its session and its agent', () => {
       expect(agents[0]).toMatchObject({ isClosed: true, sent: ['one'] });
     });
 
-    it('is kept by name with each message whose turn starts, and told with it; a message no turn answers has none', async () => {
-      // Arrange
-      const { agents, events, lastEventIs, liveThread, messagesOf, threadId } = setUp();
+    it('is kept by name with each message whose turn starts, and told with it', async () => {
+      const { agents, events, liveThread, messagesOf, threadId } = setUp();
       liveThread.send('one');
       liveThread.send('two', { model: 'claude-fable-5-2' });
       agents[0]?.emit(turnEnded());
       await vi.waitFor(() => {
         expect(agents[1]?.sent).toEqual(['two']);
       });
-      liveThread.send('three');
-
-      // Act
-      void agents[1]?.close();
-      await lastEventIs('agent_failed');
 
       // Assert
       const kept = [
         ['one', 'claude-opus-5-5'],
-        ['two', 'claude-fable-5-2'],
-        ['three', null]
+        ['two', 'claude-fable-5-2']
       ];
       expect(messagesOf(threadId).map(({ content, model }) => [content, model])).toEqual(kept);
       const told = events.flatMap((event) => (event.type === 'message_added' ? [[event.message.content, event.message.model]] : []));
@@ -353,13 +386,13 @@ describe('thread.actor, its session and its agent', () => {
       expect(agents.map(({ cwd }) => cwd)).toEqual([`/workspace/${threadId}`, `/workspace/${threadId}`]);
     });
 
-    it('is said to its agent to have no network, after its own instructions', () => {
+    it('is said to its agent to have no network, and what it can read, after its own instructions', () => {
       const { agents, liveThread } = setUp();
 
       liveThread.send('hi');
 
       expect(agents[0]?.profile.instructions).toBe(
-        `${AGENT_INSTRUCTIONS}\n\nYour commands have no network. They cannot open a port either, so do not start a server. Your own web tools are not limited by this.`
+        `${AGENT_INSTRUCTIONS}\n\nYour commands have no network. They cannot open a port either, so do not start a server. Your own web tools are not limited by this.\n\n${READING_TEXT}`
       );
     });
   });

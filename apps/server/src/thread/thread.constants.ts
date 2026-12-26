@@ -48,6 +48,10 @@ Be concise but thorough in your responses.`;
 export const NETWORK_TEXT =
   'Your commands have no network. They cannot open a port either, so do not start a server. Your own web tools are not limited by this.';
 
+/** What an agent is told of what it can read, which it would otherwise look for in vain. */
+export const READING_TEXT =
+  'You can read your own folder, the files the user attached, and the programs on this computer. The rest of the files of the user are out of your reach, and so are other threads. When you need one of those files, ask the user to attach it to a message.';
+
 /** What the branch of a thread's worktree is called, before the start of the thread's id. */
 export const BRANCH_PREFIX = 'cortex/';
 

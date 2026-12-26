@@ -70,21 +70,24 @@ export interface QueryStartedEvent {
   };
 }
 
-/** What a query yields: its start, then each notification of the app server, as Codex sends it. */
+/**
+ * What a query yields: its start, then each notification of the app server, as Codex sends it. Those of a subagent are among them, each
+ * with the id of the thread the subagent runs in.
+ */
 export type CodexEvent = QueryStartedEvent | ServerNotification;
 
 /** What came of an interrupt. */
 export interface Interrupted {
-  /** Why commands of the turn could not be ended, one error for each: they may still run. */
+  /** Why commands of the turn, or subagents that work for it, could not be ended, one error for each: they may still run. */
   readonly commandErrors: readonly Error[];
 }
 
 /** A running Codex: what it does, as it does it, and ways to stop it. */
 export interface Query extends AsyncGenerator<CodexEvent, void> {
   /**
-   * Ends the turn under way as `interrupted`, with the commands it runs. The thread goes on, as does a command that an earlier turn
-   * left running. As the Claude Agent SDK's, it ends only a turn that has begun, which is from its `turn/started` on: without one, it
-   * does nothing, and a later message is answered.
+   * Ends the turn under way as `interrupted`, with the commands it runs and the subagents that work for it. The thread goes on, as does
+   * a command that an earlier turn left running. As the Claude Agent SDK's, it ends only a turn that has begun, which is from its
+   * `turn/started` on: without one, it does nothing, and a later message is answered.
    */
   interrupt(): Promise<Interrupted>;
   /**

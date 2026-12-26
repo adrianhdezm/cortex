@@ -1,4 +1,5 @@
 import {
+  BotIcon,
   FilePenIcon,
   FilePlusIcon,
   FileTextIcon,
@@ -43,7 +44,8 @@ const TOOL_ICON: Partial<Record<string, LucideIcon>> = {
   Agent: UsersRoundIcon,
   fileChange: FilePenIcon,
   WebFetch: LinkIcon,
-  Skill: GraduationCapIcon
+  Skill: GraduationCapIcon,
+  wait_agent: BotIcon
 };
 
 interface ToolSectionProps {

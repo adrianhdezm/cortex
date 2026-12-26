@@ -317,7 +317,7 @@ Written by hand, for what no house doc covers; keep it when the rest is assemble
   it at once, unlike Claude: it leaves the reply it is writing, and lets the command it waits for run on. When to give one is the
   server's to say.
 - **What is true for any app on Codex is the package's, what is this app's choice is the server's**: the package knows how a gateway,
-  a login and a sandbox are set up, and the server says which, and which files are private.
+  a login and a sandbox are set up, and the server says which, and which files can be read.
 - **A query ends once its process has, and so does `close()`**: until then Codex can still write to its home and the folder it works
   in. One that does not end when asked to is killed.
 
@@ -636,7 +636,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **The thread registry is the one way to a live thread, and only `ThreadService` has it.** The service sends it what the clients ask and
   the facts of what it did. A test of the registry itself starts its own. It
   starts a thread actor with the first command for a thread, forwards each event to the thread it names, and forgets the actor once
-  it ends itself, which a thread does once it has no harness, nobody follows it and no message waits. A thread knows a client by
+  it ends itself, which a thread does once it has no harness and nobody follows it. A thread knows a client by
   the id of its connection, and tells it with the `notify` that `ThreadService` is given. `main.ts` connects that to
   `platform/transport/socket/connections.ts`, which the socket server fills.
 - **What can be refused is refused before an event is sent**, by an ordinary throw: a thread that is gone, one the client does not
@@ -778,6 +778,15 @@ Boundaries, enforced in the package's `eslint.config.js`:
   `CREDENTIAL_VARIABLES`, and a file an agent must not read in the `appFiles` that `main.ts` gives
   `HarnessService.fromSettings`, or in `privatePaths` in `harness/adapters/harness.factory.ts` when it is a harness's own. `config.ts` reads the variable too, into
   `HarnessConfig`.
+- **An agent reads what is listed, and not all but what is forbidden**: its folder, `readPaths` of `Harness.start`, which the thread machine
+  gives it, its skills, and programs, `TOOL_FOLDERS` in the home folder, `gitFiles` and `READABLE_DIRS`. Before a folder goes in `TOOL_FOLDERS`, find out
+  whether its tool can keep a login there, and list only parts of one that can. So something new that Cortex keeps for a
+  thread is out of reach until its session is given it. `e2e/tests/reads.spec.ts` holds both real agents to it. Each does it its own way:
+  - Claude's setting `blockReadsOutsideWorkingDirectories` holds its file tools to the list, wherever a link leads, and closes the home folder
+    to commands. Outside of that commands read what is in none of the `closedFolders`. A command that names a file with a `Read` rule against it
+    is refused whole.
+  - Codex's commands read only what is in its profile. In its sandbox for Linux nothing can be read within a folder that is closed, so
+    none is closed there: `SYSTEM_FOLDERS` are given without the `closedFolders` in them, by `foldersWithout`.
 - **Commands have no network**, and cannot open a port or reach this machine's: the server asks for no login. The agents' own web
   tools are not commands, and work.
 - **What both sandboxes were found to do**, on macOS, for when commands are to reach more:
@@ -870,10 +879,13 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **The database keeps what was said, the tools the agent used and what each turn took**, with the thread's tokens as their sum. A tool
   call is saved as it starts and again as it finishes, with its input but not its output. One that was cut short stays `running`.
 - **A harness can use a tool call's id again in a later turn**, as Codex does: an id means the last call that has it.
-- **A message sent while the agent works waits in the thread machine**; nothing refuses it. The client shows it at the end of the thread.
+- **A message sent while the agent works waits in the thread machine**, and in `thread_queued_messages`; nothing refuses it. The client shows it at the end of the thread.
   It is saved and given to the agent, as a `message_added`, only once its turn starts, so each reply is saved after the
   message it answers; until then it is a `message_queued`. Given sooner, the SDK would answer it within the turn it is on. An
   `unqueue` takes it out, unsaid.
+- **What waits outlives the turn, and is never sent by itself.** When the server stops or is killed, or the agent dies, the messages
+  wait on, `queueOf` gives them to the next thread machine, and the user decides: a `send_now` or a `send` starts a turn, and the
+  others follow it. `ThreadMessageDao.create` takes a message that is said out of the queue, so a server killed in between has it once.
 - **A `send_now` has a message that waits go to the agent in the turn under way, while a tool call is under way**: at once when one
   is, and else with the next one that starts. The message goes before the others meanwhile, `isNext`, and starts the next turn when
   the turn ends first. That is when both harnesses read one within the turn, as the real ones showed against the stand-in models:
@@ -886,12 +898,18 @@ Boundaries, enforced in the package's `eslint.config.js`:
   thread's next turn then runs on. A rewind to such a message forgets the session, as to any with no state before it: nothing says
   where the session was in the middle of a turn.
 - **Stopping is not closing**: `interrupt` ends the turn and what it runs, and the agent goes on with the next message. Codex leaves
-  the commands of an interrupted turn running, so `@cortex/codex-agent` ends each of them; one that an earlier turn left running stays.
+  the commands of an interrupted turn running, and the subagents that work for it, so `@cortex/codex-agent` ends each of them; one that an
+  earlier turn left running stays, unless this one wrote to it. Codex names the turn a subagent was started for and no other:
+  `SubagentTurns` follows who wrote to whom.
   Neither SDK stops a turn that has not begun: Codex refuses before its `turn/started`, and Claude's drops it before its `init`. So
   a session's `interrupt` is only for a turn under way, and the harness machine keeps a stop asked for in `starting` until the turn
   begins, for both alike. `tests/unit/harness/actors/harness.actor.test.ts` holds that to the real Claude Agent SDK and to Codex.
   An agent that has not ended its turn `INTERRUPT_TIMEOUT_MS` after a stop may never: the thread ends its harness, keeps what it
   wrote, and says so; the next message starts it again.
+- **A subagent of Codex has a thread of its own, whose events come with the thread's**, on the same connection. So whatever reads the
+  events of `@cortex/codex-agent` looks at their `threadId`: a subagent's turn neither starts nor ends one of the thread's, and what it
+  says and does is not shown. Its tokens count for the turn, or for the next one when Codex says of them only after it has ended. The
+  thread's own wait for its subagents is a tool, `WAIT_TOOL`: a message that is to go now is given to the agent meanwhile.
 - **A command can outlive its turn**, and Codex says when it ends. That belongs to no turn: the reader leaves it out, and a
   `tool_finished` never makes a thread `working`, as no `turn_ended` would follow.
 - **A new tool goes in `TOOLS`**, in `claude.constants.ts`, with the input that sums it up in the client's `helpers/tool-call.helper.ts` and its icon in

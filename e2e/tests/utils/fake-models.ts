@@ -10,14 +10,17 @@ interface ClaudeRequest {
   readonly model: string;
   readonly output_config?: { readonly effort?: string };
   readonly tools?: readonly { readonly name: string }[];
-  readonly messages: readonly { readonly role: string; readonly content: string | readonly { type: string; text?: string }[] }[];
+  readonly messages: readonly {
+    readonly role: string;
+    readonly content: string | readonly { type: string; text?: string; content?: unknown }[];
+  }[];
 }
 
 /** The same for OpenAI's Responses API. */
 interface CodexRequest {
   readonly model: string;
   readonly reasoning?: { readonly effort?: string };
-  readonly input: readonly { type: string; role?: string; content?: readonly { text?: string }[] }[];
+  readonly input: readonly { type: string; role?: string; content?: readonly { text?: string }[]; output?: unknown }[];
 }
 
 type Send = (type: string, data: object) => void;
@@ -63,14 +66,15 @@ function calledIn(text: string): string[] {
   return [...new Set([...calls].map(([, ofClaude, ofCodex]) => ofClaude ?? ofCodex ?? ''))];
 }
 
-/** What was said and done in a thread so far, as either API gives it: what the user wrote, and that a command ran. */
-type Step = { readonly type: 'said'; readonly text: string } | { readonly type: 'ran' };
+/** What was said and done in a thread so far, as either API gives it: what the user wrote, and what a tool gave. */
+type Step = { readonly type: 'said'; readonly text: string } | { readonly type: 'ran'; readonly output: string };
 
 /** The answer of the model that was asked, with the effort it was asked for, to what the user said last, or to the end of the command it had the agent run. */
 function answerToSteps(steps: readonly Step[], asked: Asked): Answer {
   const messages = steps.flatMap((step) => (step.type === 'said' ? [step.text] : []));
   const lastSaid = steps.findLastIndex(({ type }) => type === 'said');
-  return answerTo(messages, lastSaid < steps.length - 1, asked);
+  const last = steps.slice(lastSaid + 1).at(-1);
+  return answerTo(messages, last?.type === 'ran' ? last.output : undefined, asked);
 }
 
 /**
@@ -81,12 +85,12 @@ function claudeSteps({ messages }: ClaudeRequest): Step[] {
   return messages
     .filter(({ role }) => role === 'user')
     .flatMap(({ content }) => (typeof content === 'string' ? [{ type: 'text', text: content }] : content))
-    .flatMap(({ type, text = '' }): Step[] => {
+    .flatMap(({ type, text = '', content }): Step[] => {
       const [, command, asked = ''] = /<command-name>(\S+)<\/command-name>\s*<command-args>(.*)<\/command-args>/s.exec(text) ?? [];
       const typed = command === undefined ? text : `${command} ${asked}`;
       const said = typed.replaceAll(/<system-reminder>.*?<\/system-reminder>/gs, '').trim();
       if (type === 'tool_result') {
-        return [{ type: 'ran' }];
+        return [{ type: 'ran', output: JSON.stringify(content) }];
       }
       return said === '' || said.startsWith('Base directory for this skill:') ? [] : [{ type: 'said', text: said }];
     });
@@ -113,6 +117,18 @@ function serversIn(defined: readonly string[], text: string): string[] {
     }
   }
   return [...servers].sort();
+}
+
+/** The tool Claude has for what the model is to do, and what it is given. */
+function claudeCall(answer: Exclude<Answer, { type: 'text' }>): [name: string, input: string] {
+  switch (answer.type) {
+    case 'call':
+      return [`mcp__${answer.server}__${answer.tool}`, answer.input];
+    case 'read':
+      return ['Read', JSON.stringify({ file_path: answer.file })];
+    case 'command':
+      return ['Bash', JSON.stringify({ command: answer.command, description: 'Run the command', run_in_background: answer.isLeftRunning })];
+  }
 }
 
 async function answerClaude(request: ClaudeRequest, res: ServerResponse, send: Send): Promise<void> {
@@ -144,10 +160,7 @@ async function answerClaude(request: ClaudeRequest, res: ServerResponse, send: S
       send('content_block_delta', { index: 0, delta: { type: 'text_delta', text } });
     });
   } else {
-    const [name, input] =
-      answer.type === 'call'
-        ? [`mcp__${answer.server}__${answer.tool}`, answer.input]
-        : ['Bash', JSON.stringify({ command: answer.command, description: 'Run the command', run_in_background: answer.isLeftRunning })];
+    const [name, input] = claudeCall(answer);
     send('content_block_start', {
       index: 0,
       // One of Claude's own is asked for as a tool of a server `claude`, and called as it is.
@@ -162,13 +175,37 @@ async function answerClaude(request: ClaudeRequest, res: ServerResponse, send: S
 
 /** Without what Codex says in the user's name, which is in tags. */
 function codexSteps({ input }: CodexRequest): Step[] {
-  return input.flatMap(({ type, role, content = [] }): Step[] => {
+  return input.flatMap(({ type, role, content = [], output }): Step[] => {
     if (type === 'custom_tool_call_output') {
-      return [{ type: 'ran' }];
+      return [{ type: 'ran', output: JSON.stringify(output) }];
     }
     const text = content.map((part) => part.text ?? '').join('');
     return type === 'message' && role === 'user' && !text.startsWith('<') ? [{ type: 'said', text }] : [];
   });
+}
+
+/** An item of a request that a subagent, or the agent that started it, can have besides. */
+interface CodexItem {
+  readonly type: string;
+  readonly role?: string;
+  readonly author?: string;
+  readonly content?: readonly { readonly text?: string; readonly encrypted_content?: string }[];
+}
+
+/** A request with what a subagent is asked as a message of the user's, and what came of starting one as what a command gave. */
+function withSubagents({ input, ...request }: CodexRequest): CodexRequest {
+  const items = input as readonly CodexItem[];
+  return {
+    ...request,
+    input: items.map((item) => {
+      if (item.type === 'function_call_output') {
+        return { ...item, type: 'custom_tool_call_output' };
+      }
+      // Codex gives the model what the agent that started it says to a subagent apart from who says it.
+      const text = item.content?.map((part) => part.encrypted_content ?? '').join('');
+      return item.type === 'agent_message' && item.author === '/root' ? { type: 'message', role: 'user', content: [{ text }] } : item;
+    })
+  };
 }
 
 async function answerCodex(request: CodexRequest, res: ServerResponse, send: Send): Promise<void> {
@@ -179,7 +216,7 @@ async function answerCodex(request: CodexRequest, res: ServerResponse, send: Sen
   const called = calledIn(sinceReply.map(textOf).join('\n'));
   const servers = serversIn([], all);
   const asked = { model: request.model, effort: request.reasoning?.effort, skills: skillsIn(all), called, servers };
-  const answer = answerToSteps(codexSteps(request), asked);
+  const answer = answerToSteps(codexSteps(withSubagents(request)), asked);
   const id = randomUUID();
   send('response.created', { response: { id: `resp_${id}` } });
   if (answer.type === 'text') {
@@ -189,12 +226,20 @@ async function answerCodex(request: CodexRequest, res: ServerResponse, send: Sen
       send('response.output_text.delta', { item_id: item.id, delta });
     });
     send('response.output_item.done', { item: { ...item, content: [{ type: 'output_text', text: answer.pieces.join('') }] } });
+  } else if (answer.type === 'call' && answer.server === 'collaboration') {
+    // Codex's own tools for subagents, which its model calls as they are.
+    const call = { namespace: answer.server, name: answer.tool, arguments: answer.input };
+    send('response.output_item.done', { item: { type: 'function_call', id: `fc_${id}`, call_id: `call_${id}`, ...call } });
   } else {
-    // Codex gives its model one tool, which runs JavaScript that calls the others. It waits for a command as long as it is told to.
+    // Codex gives its model one tool for the rest, which runs JavaScript that calls the others. It waits for a command as long as it is told to.
     const call =
       answer.type === 'call'
         ? `mcp__${answer.server.replaceAll('-', '_')}__${answer.tool}(${answer.input})`
-        : `exec_command(${JSON.stringify({ cmd: answer.command, yield_time_ms: answer.isLeftRunning ? 250 : 30_000 })})`;
+        : // It reads a file with a command.
+          `exec_command(${JSON.stringify({
+            cmd: answer.type === 'read' ? `cat '${answer.file}'` : answer.command,
+            yield_time_ms: answer.type === 'command' && answer.isLeftRunning ? 250 : 30_000
+          })})`;
     const input = `text(await tools.${call});\n`;
     send('response.output_item.done', { item: { type: 'custom_tool_call', id: `ctc_${id}`, call_id: `call_${id}`, name: 'exec', input } });
   }

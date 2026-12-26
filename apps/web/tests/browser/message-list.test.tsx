@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { MessageList } from '~/components/message-list';
 import { type OpenThreadState, type SpokenMessage, type ToolUse, noOpenThread } from '~/state/open-thread/open-thread.reducer';
 
-import { threadOf as listedThread, projectOf, repositoryOf } from '../utils/stub-api';
+import { harnessesWith, threadOf as listedThread, projectOf, repositoryOf } from '../utils/stub-api';
 import { type OpenThreadStub, StubContexts } from '../utils/stub-contexts';
 
 function threadOf(...contents: string[]): OpenThreadState {
@@ -100,11 +100,48 @@ describe('message-list', () => {
       expect(unqueue).toHaveBeenCalledExactlyOnceWith(two.commandId);
     });
 
+    it('says that sending one now starts a turn, when they were left with none to wait for', async () => {
+      await show({ status: 'idle', queuedMessages: [two] });
+
+      await queued().getByRole('button', { name: 'Send now' }).hover();
+
+      await expect.element(page.getByText('Starts a turn with it.', { exact: false })).toBeVisible();
+    });
+
     it('does not offer to send one now that goes next already', async () => {
       await show();
 
       await expect.element(queued().nth(0).getByRole('button', { name: 'Send now' })).toBeDisabled();
       await expect.element(queued().nth(1).getByRole('button', { name: 'Send now' })).toBeEnabled();
+    });
+
+    it('shows them in a thread with no messages, as after a rewind to the first', async () => {
+      await show({ entries: [], status: 'idle', queuedMessages: [two] });
+
+      await expect.element(queued().nth(0)).toBeVisible();
+      await expect.element(queued().nth(0).getByRole('button', { name: 'Send now' })).toBeEnabled();
+    });
+
+    it.each([
+      ['starts no turn with one', 'idle', true],
+      ['still sends one in the turn under way', 'working', false]
+    ] as const)('%s while the harness is not set up', async (_case, status, isDisabled) => {
+      const thread = { ...listedThread(1, 'Plans'), agent: { id: 'x', name: 'Reviewer', harness: 'codex' } } as const;
+      await render(
+        <StubContexts
+          threads={{ threads: [thread] }}
+          agents={{ harnesses: harnessesWith('ready', 'not_set_up') }}
+          open={{ ...waiting, threadId: thread.id, status, queuedMessages: [two] }}
+        >
+          <MessageList />
+        </StubContexts>
+      );
+
+      const button = queued().getByRole('button', { name: 'Send now' });
+      await (isDisabled ? expect.element(button).toBeDisabled() : expect.element(button).toBeEnabled());
+      await button.hover();
+      const hint = isDisabled ? 'Codex is not set up' : 'The agent reads it in this turn';
+      await expect.element(page.getByText(hint, { exact: false })).toBeVisible();
     });
 
     it.each<[string, Partial<OpenThreadStub>]>([

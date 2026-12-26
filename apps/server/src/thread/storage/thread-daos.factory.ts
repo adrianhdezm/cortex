@@ -1,5 +1,6 @@
 import type { DbClient } from '../../platform/database/client.ts';
 import { ThreadMessageDao } from './thread-message.dao.ts';
+import { ThreadQueuedMessageDao } from './thread-queued-message.dao.ts';
 import { ThreadSessionDao } from './thread-session.dao.ts';
 import { ThreadSkillDao } from './thread-skill.dao.ts';
 import { ThreadToolCallDao } from './thread-tool-call.dao.ts';
@@ -10,6 +11,7 @@ import { ThreadDao } from './thread.dao.ts';
 export interface ThreadDaos {
   readonly threadDao: ThreadDao;
   readonly threadMessageDao: ThreadMessageDao;
+  readonly threadQueuedMessageDao: ThreadQueuedMessageDao;
   readonly threadTurnDao: ThreadTurnDao;
   readonly threadToolCallDao: ThreadToolCallDao;
   readonly threadSessionDao: ThreadSessionDao;
@@ -21,6 +23,7 @@ export function createThreadDaos(db: DbClient): ThreadDaos {
   return {
     threadDao: new ThreadDao(db),
     threadMessageDao: new ThreadMessageDao(db),
+    threadQueuedMessageDao: new ThreadQueuedMessageDao(db),
     threadTurnDao: new ThreadTurnDao(db),
     threadToolCallDao: new ThreadToolCallDao(db),
     threadSessionDao: new ThreadSessionDao(db),

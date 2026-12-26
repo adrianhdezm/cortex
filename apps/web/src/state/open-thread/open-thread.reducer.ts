@@ -67,7 +67,7 @@ export interface OpenThreadState {
   readonly status: 'not_found' | 'opening' | 'idle' | 'sending' | 'working' | 'stopping';
   /**
    * Messages that wait for the agent's turn to end, in order, those that are to go now first; each joins the entries when its turn
-   * starts, or when it is given to the agent in the turn under way.
+   * starts, or when it is given to the agent in the turn under way. They can also wait with no turn under way, once one was cut off.
    */
   readonly queuedMessages: readonly QueuedMessage[];
   /** The message that waits which this client asked to take out to edit it, by the id of its `send`, until the server says it is out. */
@@ -305,19 +305,17 @@ function addContent(state: OpenThreadState, event: ContentEvent): OpenThreadStat
 }
 
 /**
- * The server does not have the thread: it was deleted elsewhere while it was still in the list, or the server started again. One that
- * was being read stays, with the reason and with what waited, so that nothing written is lost.
+ * The server refused a command that was no message, mostly as it does not have the thread: it was deleted elsewhere while it was still
+ * in the list. One that was being read stays, with the reason and with what waits, so that nothing written is lost.
  */
 function loseThread(state: OpenThreadState, reason: string): OpenThreadState {
   if (state.status === 'opening' || state.status === 'not_found') {
     return { ...noOpenThread, threadId: state.threadId, status: 'not_found' };
   }
-  const unanswered = state.queuedMessages.map(({ content, files }) => ({ role: 'user' as const, content, files, hasWaited: true }));
   return {
     ...state,
-    entries: [...keepPartialReply(state.entries), ...unanswered],
+    entries: keepPartialReply(state.entries),
     status: 'idle',
-    queuedMessages: [],
     editRequest: null,
     error: reason
   };

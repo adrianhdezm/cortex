@@ -133,12 +133,25 @@ export function createRegistryMachine({ threadMachine, notify }: RegistryMachine
             guard: { type: 'isLive', params: ({ event }) => event },
             actions: { type: 'forward', params: ({ event }) => event }
           },
-          // Only a live thread has messages that wait.
-          send_now: {
-            guard: { type: 'isLive', params: ({ event }) => event },
-            actions: { type: 'forward', params: ({ event }) => event }
-          },
-          unqueue: { guard: { type: 'isLive', params: ({ event }) => event }, actions: { type: 'forward', params: ({ event }) => event } },
+          // What waits is saved, so a thread that is not live has it too, such as one whose actor failed.
+          send_now: [
+            { guard: { type: 'isLive', params: ({ event }) => event }, actions: { type: 'forward', params: ({ event }) => event } },
+            {
+              actions: [
+                { type: 'startThread', params: ({ event }) => event },
+                { type: 'forward', params: ({ event }) => event }
+              ]
+            }
+          ],
+          unqueue: [
+            { guard: { type: 'isLive', params: ({ event }) => event }, actions: { type: 'forward', params: ({ event }) => event } },
+            {
+              actions: [
+                { type: 'startThread', params: ({ event }) => event },
+                { type: 'forward', params: ({ event }) => event }
+              ]
+            }
+          ],
           close: { target: 'closing' }
         }
       },

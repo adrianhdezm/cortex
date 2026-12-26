@@ -2,7 +2,7 @@ import type { ThreadItem } from '@cortex/codex-agent';
 import type { CommonToolName, ToolInput } from '@cortex/protocol';
 
 import type { HarnessEvent } from '../../harness.interface.ts';
-import { CHANGE_KIND } from './codex.constants.ts';
+import { CHANGE_KIND, WAIT_TOOL } from './codex.constants.ts';
 import { withoutShell } from './shell-command.ts';
 
 interface ToolCall {
@@ -85,6 +85,9 @@ export class CodexItemReader {
           typeof item.arguments === 'object' && item.arguments !== null && !Array.isArray(item.arguments) ? { ...item.arguments } : {};
         return { toolName: `${item.server}: ${item.tool}`, toolInput, isError: item.status === 'failed' };
       }
+      case 'collabAgentToolCall':
+        // The one of its tools for subagents that takes a while. As under any tool, the agent can be given a message meanwhile.
+        return item.tool === 'wait' ? { toolName: WAIT_TOOL, toolInput: {}, isError: item.status === 'failed' } : null;
       default:
         return null;
     }

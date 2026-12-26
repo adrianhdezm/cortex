@@ -149,6 +149,24 @@ describe('codex-harness', () => {
     ]);
   });
 
+  it('shows none of what a subagent says, and gives the turn it worked for the tokens it took', async () => {
+    const session = new CodexHarness(home, { codexPath: FAKE_CODEX }).start({ cwd: folder, profile });
+    const { events, turnsEnded } = follow(session);
+
+    session.prompt('ask a helper');
+    await turnsEnded(1);
+    session.prompt('again');
+    await turnsEnded(2);
+    await session.close();
+
+    expect(events.flatMap((event) => (event.type === 'text' ? [event.text] : []))).toEqual(['You said: ask a helper', 'You said: again']);
+    expect(events.filter(({ type }) => type === 'turn_started')).toHaveLength(2);
+    expect(events.filter(({ type }) => type === 'turn_ended')).toMatchObject([
+      { turn: { inputTokens: 1100, cachedInputTokens: 40, outputTokens: 12 } },
+      { turn: { inputTokens: 100, cachedInputTokens: 40, outputTokens: 5 } }
+    ]);
+  });
+
   it('keeps the machine’s own Codex settings, connectors, plugins and skills out of the thread', async () => {
     // Arrange
     vi.stubEnv('CODEX_HOME', '/the/users/own');

@@ -48,6 +48,11 @@ export function readConfig(): Config {
     clones: resolveFolder(ROOT, setEnv('REPOSITORIES_DIR') ?? 'data/repositories'),
     githubLogins: githubLoginFolders(),
     cortexHome: resolveFolder(ROOT, setEnv('CORTEX_HOME') ?? '~/.cortex'),
+    readableDirs: (setEnv('READABLE_DIRS') ?? '')
+      .split(',')
+      .map((folder) => folder.trim())
+      .filter((folder) => folder !== '')
+      .map((folder) => resolveFolder(ROOT, folder)),
     claude: {
       apiKey: setEnv('ANTHROPIC_API_KEY'),
       authToken: setEnv('ANTHROPIC_AUTH_TOKEN'),

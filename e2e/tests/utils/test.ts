@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { type Page, test as base, expect } from 'playwright/test';
 
@@ -15,8 +14,10 @@ export const test = base.extend<{ serverLog: undefined }, { app: RunningApp }>({
   app: [
     // Playwright reads which fixtures this one needs from the pattern, and takes no other parameter.
     // eslint-disable-next-line no-empty-pattern
-    async ({}, use) => {
-      const folder = mkdtempSync(path.join(tmpdir(), 'cortex-e2e-'));
+    async ({}, use, { project }) => {
+      // Not in a temporary folder, which agents can read all of, as the data of a real one is not.
+      mkdirSync(project.outputDir, { recursive: true });
+      const folder = mkdtempSync(path.join(project.outputDir, 'app-'));
       const models = await startFakeModels();
       const app = await RunningApp.create(folder, models.url);
       await use(app);
@@ -72,6 +73,11 @@ export async function say(page: Page, message: string): Promise<void> {
   const box = page.getByRole('textbox', { name: 'Message' });
   await box.fill(message);
   await box.press('Enter');
+}
+
+/** Has Codex start a subagent with a message of its own, then write slowly: the stand-in for its model does so for this message. */
+export async function askSubagent(page: Page, message: string): Promise<void> {
+  await say(page, `call: collaboration spawn_agent ${JSON.stringify({ task_name: 'slowly', message, fork_turns: 'none' })}`);
 }
 
 /** The row of the open thread in the sidebar, whose title says what its agent is at. */
