@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BUILT_IN_AGENT_ID } from '../../../../src/agent/agent.constants.ts';
 import { IDLE_SESSION_MS } from '../../../../src/harness/harness.constants.ts';
-import { AGENT_INSTRUCTIONS } from '../../../../src/thread/thread.constants.ts';
+import { AGENT_INSTRUCTIONS, READING_TEXT } from '../../../../src/thread/thread.constants.ts';
 import { sessionResumable, turnEnded } from '../../../utils/fake-harness.ts';
 import { closeTestDbs, setUp } from '../../../utils/thread-setup.ts';
 
@@ -353,13 +353,13 @@ describe('thread.actor, its session and its agent', () => {
       expect(agents.map(({ cwd }) => cwd)).toEqual([`/workspace/${threadId}`, `/workspace/${threadId}`]);
     });
 
-    it('is said to its agent to have no network, after its own instructions', () => {
+    it('is said to its agent to have no network, and what it can read, after its own instructions', () => {
       const { agents, liveThread } = setUp();
 
       liveThread.send('hi');
 
       expect(agents[0]?.profile.instructions).toBe(
-        `${AGENT_INSTRUCTIONS}\n\nYour commands have no network. They cannot open a port either, so do not start a server. Your own web tools are not limited by this.`
+        `${AGENT_INSTRUCTIONS}\n\nYour commands have no network. They cannot open a port either, so do not start a server. Your own web tools are not limited by this.\n\n${READING_TEXT}`
       );
     });
   });

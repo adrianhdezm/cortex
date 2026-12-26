@@ -80,8 +80,21 @@ describe('codex-options', () => {
       profile
     );
 
-    expect(permissions).toEqual({ privatePaths: [path.join(folder, 'real'), '/not/there'] });
+    expect(permissions?.privatePaths).toEqual([path.join(folder, 'real'), '/not/there']);
     rmSync(folder, { recursive: true, force: true });
+  });
+
+  it('lets it read what of its thread it is given, its skills, what Codex needs of its home and the programs, and nothing of a closed folder', () => {
+    const { permissions } = codexOptionsIn(
+      { cwd: '/app/data/workspace/a', readPaths: ['/app/data/workspace/.files/a'], skillsFolder: '/app/skills/a/cortex' },
+      { home: '/app/data/codex', closedFolders: ['/opt', '/usr/local'], readPaths: ['/home/me/.nvm'] },
+      profile
+    );
+
+    expect(permissions?.readPaths).toEqual(
+      expect.arrayContaining(['/app/data/codex/shell_snapshots', '/app/data/workspace/.files/a', '/app/skills/a/cortex', '/home/me/.nvm'])
+    );
+    expect(permissions?.readPaths?.filter((place) => /^\/(opt|usr)/.test(place))).toEqual([]);
   });
 
   it('leaves Codex’s own list of skills off, with or without skills, so that the machine’s are not told of', () => {

@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 
 /** All the server gets of this process's environment: no key, and nothing of a Claude Code or Codex that runs the tests. */
-const INHERITED = ['PATH', 'HOME', 'USER', 'SHELL', 'TMPDIR', 'LANG'];
+const INHERITED = ['PATH', 'USER', 'SHELL', 'TMPDIR', 'LANG'];
 
 const START_MS = 15_000;
 
@@ -38,6 +38,8 @@ export class RunningApp {
       ...Object.fromEntries(inherited),
       // First, for a program that a test has in place of the real one.
       PATH: `${path.join(folder, 'bin')}:${process.env.PATH ?? ''}`,
+      // What it keeps is in the home folder, as it mostly is.
+      HOME: folder,
       NODE_ENV: 'production',
       PORT: String(port),
       DATABASE_URL: path.join(folder, 'cortex.db'),
@@ -125,6 +127,14 @@ export class RunningApp {
   readFromThread(fileName: string): string {
     const [file] = globSync(path.join(this.#folder, 'workspace/*', fileName));
     return file === undefined ? '' : readFileSync(file, 'utf8');
+  }
+
+  /** Puts a file in the home folder, and says where it is. */
+  addToHome(name: string, content: string): string {
+    const file = path.join(this.#folder, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+    return file;
   }
 
   /** The files of all the app keeps that have the text in them, whatever else they hold. */

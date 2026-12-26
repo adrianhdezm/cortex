@@ -16,6 +16,12 @@ describe('workspace.service', () => {
     rmSync(path.dirname(root), { recursive: true, force: true });
   });
 
+  it('makes the folder of the files of a thread before there are any', () => {
+    const workspace = new WorkspaceService(root);
+
+    expect(existsSync(workspace.openFiles(threadId))).toBe(true);
+  });
+
   it('makes the folder of a thread when it is first opened, and removes it with what is in it', async () => {
     const workspace = new WorkspaceService(root);
 

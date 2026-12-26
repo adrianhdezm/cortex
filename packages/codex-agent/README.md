@@ -15,7 +15,7 @@ const running = query({
     model: 'gpt-6.1-sol',
     apiKey,
     gateway: { baseUrl: 'http://localhost:9000/openai/v1', name: 'Local proxy' }, // without one, OpenAI
-    permissions: { privatePaths: ['/app/.env'] }, // writes in cwd and the temporary folders, no network
+    permissions: { readPaths: ['/app/shared'], privatePaths: ['/app/.env'] }, // writes in cwd and the temporary folders, no network
     developerInstructions: 'Be brief.',
     resume: threadId,
     startNewIfResumeFails: ['threadNotFound']

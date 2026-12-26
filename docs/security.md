@@ -8,14 +8,23 @@ The server listens on localhost only, and refuses requests from other websites. 
 
 ## What agents can do
 
-|          | Agents can                                                                                                                     | Agents cannot                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Files    | read most files on the computer, and change those in the thread's own folder; commands can also write in the temporary folders | read `.env`, the login of the GitHub CLI, the database of threads, the key that encrypts your tokens, or what the other agent keeps |
-| Network  | search the web and read pages with their own tools, and use the [MCP servers](agents.md#mcp-servers) you give them             | reach the network from a command, or open a port, so they cannot install packages, push, or start a dev server                      |
-| Git      | read the history of a thread's repositories, and commit through Cortex when you ask                                            | commit, fetch or change branches with a command, or [push](projects.md#pull-requests)                                               |
-| API keys | use what an MCP server offers, without seeing its token                                                                        | see your API keys or saved tokens                                                                                                   |
+|          | Agents can                                                                                                                                                                                             | Agents cannot                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files    | read the thread's own folder, the files you attach, its skills and the history of its repositories, and change what is in the thread's folder; read programs, and read and write the temporary folders | read the rest of your home folder, other threads, or what Cortex keeps: `.env`, the logins, the database, the transcripts and the key that encrypts your tokens |
+| Network  | search the web and read pages with their own tools, and use the [MCP servers](agents.md#mcp-servers) you give them                                                                                     | reach the network from a command, or open a port, so they cannot install packages, push, or start a dev server                                                  |
+| Git      | read the history of a thread's repositories, and commit through Cortex when you ask                                                                                                                    | commit, fetch or change branches with a command, or [push](projects.md#pull-requests)                                                                           |
+| API keys | use what an MCP server offers, without seeing its token                                                                                                                                                | see your API keys or saved tokens                                                                                                                               |
 
 Commands run in the sandbox of Claude or of Codex. Claude cannot run on a machine without one: on Linux, install `bubblewrap` and `socat`.
+
+### What agents can read
+
+- **Your home folder is closed**, but for where common tools are installed, as `~/.nvm`, `~/.cargo/bin` and pnpm's store, and git's settings with the files they include. **Keep no token in `~/.gitconfig`**, as agents can read it. When a tool is somewhere else, or agents should read a folder of yours, name it in `READABLE_DIRS` in `.env`. The list is `TOOL_FOLDERS` in [harness.constants.ts](../apps/server/src/harness/harness.constants.ts).
+- **To show an agent a file**, attach it to a message.
+- **Outside the home folder**, the commands of Claude can read what your account can, as on another disk. Those of Codex read programs alone, and so do not reach it.
+- **The temporary folders are shared**: what one thread leaves in `/tmp`, another can read. So can it what Claude keeps there of a command that runs in the background.
+
+### Setup commands
 
 **Setup commands are the exception.** The [setup command](projects.md#setup-commands) of a repository runs outside the sandbox, with your network and your files.
 

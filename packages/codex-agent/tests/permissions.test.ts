@@ -1,27 +1,34 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findCodex } from '../src/index.ts';
-import { permissionOverrides } from '../src/permissions.ts';
+import { type CodexPermissions, permissionOverrides } from '../src/permissions.ts';
 
 /**
  * Commands in the sandbox of the real Codex, which needs no login for it. An update that no longer knows these settings, or takes them
  * otherwise, must fail here, before an agent gets to use them. Nothing here leaves the machine.
  */
-describe.runIf(process.platform === 'darwin')('permissions, with the real Codex', () => {
+/** What a program says of a file it cannot read: macOS refuses it, and on Linux it is not there. */
+const DENIED = /Operation not permitted|Permission denied|No such file/;
+
+/** On Linux only where a sandbox can be had, which a container often forbids. */
+const canSandbox = process.platform === 'darwin' || spawnSync('bwrap', ['--ro-bind', '/', '/', 'true']).status === 0;
+
+describe.runIf(canSandbox)('permissions, with the real Codex', () => {
   let folder: string;
   let address: string;
   const server = createServer((_request, response) => response.end('reached'));
   beforeAll(async () => {
-    folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'codex-permissions-test-')));
-    for (const name of ['work', 'private', 'home', 'tmp']) {
+    // Not in a temporary folder, which commands can write in.
+    folder = realpathSync(mkdtempSync(path.join(import.meta.dirname, '../node_modules/codex-permissions-test-')));
+    for (const name of ['work', 'private', 'home', 'tmp', 'given']) {
       mkdirSync(path.join(folder, name));
     }
     writeFileSync(path.join(folder, 'private', 'key'), 'a key');
+    writeFileSync(path.join(folder, 'given', 'file'), 'a file');
     writeFileSync(path.join(folder, 'other'), 'something else');
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const at = server.address();
@@ -33,10 +40,12 @@ describe.runIf(process.platform === 'darwin')('permissions, with the real Codex'
   });
 
   /** Runs a command as an agent in `folder/work` would, and gives what it writes. */
-  function run(...command: string[]): Promise<string> {
-    const settings = permissionOverrides({ privatePaths: [path.join(folder, 'private'), path.join(folder, 'not-there')] });
+  const run = (...command: string[]) =>
+    runWith({ privatePaths: [path.join(folder, 'private'), path.join(folder, 'not-there')] }, ...command);
+
+  function runWith(permissions: CodexPermissions, ...command: string[]): Promise<string> {
+    const settings = permissionOverrides(permissions, findCodex().executablePath);
     const args = ['sandbox', ...settings.flatMap((setting) => ['-c', setting]), '--', ...command];
-    // Without the temporary folder, which the test's own is in and commands can write in.
     const options = {
       cwd: path.join(folder, 'work'),
       env: { ...process.env, CODEX_HOME: path.join(folder, 'home'), TMPDIR: path.join(folder, 'tmp') }
@@ -60,9 +69,18 @@ describe.runIf(process.platform === 'darwin')('permissions, with the real Codex'
 
   it('writes only in its own folder, and reads all but what is private', async () => {
     expect(await run('cat', '../other')).toBe('something else');
-    expect(await run('cat', '../private/key')).toContain('Operation not permitted');
+    expect(await run('cat', '../private/key')).toMatch(DENIED);
     await run('touch', 'mine', '../theirs');
     expect(existsSync(path.join(folder, 'work', 'mine'))).toBe(true);
     expect(existsSync(path.join(folder, 'theirs'))).toBe(false);
+  }, 30_000);
+
+  it('reads only what is listed when something is, and programs find where they are all the same', async () => {
+    const listed = { readPaths: [path.join(folder, 'given'), path.join(folder, 'not-there')], privatePaths: [] };
+
+    expect(await runWith(listed, 'cat', path.join(folder, 'given', 'file'))).toBe('a file');
+    expect(await runWith(listed, 'cat', path.join(folder, 'other'))).toMatch(DENIED);
+    expect(await runWith(listed, 'cat', path.join(folder, 'private', 'key'))).toMatch(DENIED);
+    expect(await runWith(listed, 'realpath', '.')).toBe(path.join(folder, 'work'));
   }, 30_000);
 });

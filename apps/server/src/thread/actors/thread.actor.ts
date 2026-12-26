@@ -309,7 +309,8 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
           // The harness is given this thread, to tell what its session does.
           harness: ({ spawn, self }) => {
             const folders = { cwd: workspace.open(threadId), skillsFolder: workspace.putSkills(threadId, skills) };
-            const start = { threadId, harnessId: thread.harness, profile, ...folders, ...continued };
+            const readPaths = [workspace.openFiles(threadId), ...worktrees.gitFoldersOf(threadId)];
+            const start = { threadId, harnessId: thread.harness, profile, readPaths, ...folders, ...continued };
             return spawn('harness', { id: 'harness', input: { start, parent: self } });
           },
           sessionAgent: toThreadAgent(thread),

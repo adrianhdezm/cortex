@@ -1,9 +1,12 @@
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 import type { HarnessId, ModelId } from '@cortex/protocol';
 
+import { isWithin } from '../../platform/lib/is-within.ts';
 import { logger } from '../../platform/logger.ts';
 import type { HarnessConfig } from '../harness.config.ts';
+import { TOOL_FOLDERS } from '../harness.constants.ts';
 import type { Harness } from '../harness.interface.ts';
 import { ClaudeHarness } from './claude/claude-harness.ts';
 import { DEFAULT_MODEL as CLAUDE_DEFAULT_MODEL } from './claude/claude.constants.ts';
@@ -14,6 +17,10 @@ import { DEFAULT_MODEL as CODEX_DEFAULT_MODEL } from './codex/codex.constants.ts
 export interface HarnessSettings extends HarnessConfig {
   /** The files of the app that no agent may read. */
   readonly appFiles: readonly string[];
+  /** The folders with what the threads have, of which an agent may read only what its session is given. */
+  readonly threadFolders: readonly string[];
+  /** The files git reads for every repository, wherever they are: agents run it. */
+  readonly gitFiles: readonly string[];
 }
 
 /** The harnesses there are, whether or not they are logged in, and what they start with unless something else is picked. */
@@ -25,8 +32,23 @@ export interface HarnessSet {
   readonly defaultModels: Readonly<Record<HarnessId, ModelId>>;
 }
 
-/** Builds every harness. The SDKs read their credentials themselves; what is given here is for a harness to say how its login stands. */
-export function harnessesFrom({ appFiles, harnessHome, claude, codex, defaultHarness }: HarnessSettings): HarnessSet {
+/**
+ * Builds every harness. The SDKs read their credentials themselves; what is given here is for a harness to say how its login stands.
+ * Throws when a folder agents are to read has something of the app's in it, which they would then read too.
+ */
+export function harnessesFrom(settings: HarnessSettings): HarnessSet {
+  const { appFiles, threadFolders, gitFiles, harnessHome, readableDirs, claude, codex, defaultHarness } = settings;
+  const ofApp = [...appFiles, ...threadFolders, harnessHome.claude, harnessHome.codex];
+  for (const folder of readableDirs) {
+    const held = ofApp.find((place) => isWithin(place, [folder]) || isWithin(folder, [place]));
+    if (held !== undefined) {
+      throw new Error(
+        `READABLE_DIRS has ${folder}, which would let agents read what Cortex keeps in ${held}. Name the folders beside that instead.`
+      );
+    }
+  }
+  const home = homedir();
+  const readPaths = [...TOOL_FOLDERS.map((folder) => path.join(home, folder)), ...gitFiles, ...readableDirs];
   // What agents are kept from reading: the files of the app, and what the other harness keeps. Of its own folder Codex needs some
   // to run commands, so only the login and the transcripts in it are private.
   const kept: Record<HarnessId, string[]> = {
@@ -38,8 +60,25 @@ export function harnessesFrom({ appFiles, harnessHome, claude, codex, defaultHar
   }
   return {
     harnesses: new Map<HarnessId, Harness>([
-      ['claude', new ClaudeHarness(harnessHome.claude, { privatePaths: kept.claude, login: claude })],
-      ['codex', new CodexHarness(harnessHome.codex, { privatePaths: kept.codex, apiKey: codex.apiKey, gateway: codex.gateway })]
+      [
+        'claude',
+        new ClaudeHarness(harnessHome.claude, {
+          privatePaths: kept.claude,
+          closedFolders: [...threadFolders, harnessHome.claude],
+          readPaths,
+          login: claude
+        })
+      ],
+      [
+        'codex',
+        new CodexHarness(harnessHome.codex, {
+          privatePaths: kept.codex,
+          closedFolders: [home, ...ofApp],
+          readPaths,
+          apiKey: codex.apiKey,
+          gateway: codex.gateway
+        })
+      ]
     ]),
     defaultHarness,
     defaultModels: {
