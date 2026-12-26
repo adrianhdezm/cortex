@@ -96,11 +96,12 @@ export class RunningApp {
     }
   }
 
-  async stop(): Promise<void> {
+  /** Has the server stop as it would for its user, unless told to have it end at once, as when it crashes. */
+  async stop(signal: 'SIGTERM' | 'SIGKILL' = 'SIGTERM'): Promise<void> {
     const server = this.#server;
     if (server?.exitCode === null && server.signalCode === null) {
       const exited = once(server, 'exit');
-      server.kill();
+      server.kill(signal);
       await exited;
     }
   }

@@ -127,6 +127,13 @@
       "when": 1798207680169,
       "tag": "20261225140800_thread-pull-requests",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798300293810,
+      "tag": "20261226155133_thread-queued-messages",
+      "breakpoints": true
     }
   ]
 }

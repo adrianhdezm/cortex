@@ -80,7 +80,7 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
         context.pending !== undefined && !context.harness && missingRepositories(threads, worktrees, context.threadId).length > 0,
       hasHarness: ({ context }) => context.harness !== undefined,
       hasQueued: ({ context }) => context.queue.length > 0,
-      hasNothingLeft: ({ context }) => !context.harness && context.subscribers.length === 0 && context.queue.length === 0,
+      hasNothingLeft: ({ context }) => !context.harness && context.subscribers.length === 0,
       isToolError: (_, { isError }: ToolFinished) => isError,
       isQueued: ({ context }, { sendId }: Waiting) => context.queue.some(({ commandId }) => commandId === sendId),
       /** The agent takes a message into its turn once a tool call of it ends, so one is given while one is under way. */
@@ -150,6 +150,20 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
         return { queue: [...others.filter(({ isNext }) => isNext), ...asked, ...others.filter(({ isNext }) => !isNext)] };
       }),
       removeQueued: assign({ queue: ({ context }, { sendId }: Waiting) => context.queue.filter(({ commandId }) => commandId !== sendId) }),
+      /** Keeps what waits, and in which order, for a server that starts again. */
+      saveQueue: ({ context }) => {
+        threads.saveQueue(context.threadId, context.queue);
+      },
+      /** With no turn under way nothing goes next, so what is left of the queue only waits. */
+      holdQueue: enqueueActions(({ context, enqueue }) => {
+        if (context.queue.some(({ isNext }) => isNext)) {
+          const queuedMessages = context.queue.map((message) => ({ ...message, isNext: false }));
+          enqueue.assign({ queue: queuedMessages });
+          enqueue(() => {
+            notifySubscribers(notify, context, { type: 'queue_changed', threadId: context.threadId, queuedMessages });
+          });
+        }
+      }),
       /** Before the clients are told it is out, so that one that sends it again finds its files. */
       releaseFiles: ({ context }, { sendId, keepsFiles }: Unqueued) => {
         files.release(context.threadId, [sendId], () => keepsFiles);
@@ -177,20 +191,15 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
         }
         enqueue.assign({ queue: queue.filter(({ isNext }) => !isNext) });
       }),
-      /** Saves the reply so far, and what waited for it: said all the same, though the agent will not finish the one or answer the other. */
+      /** Saves the reply so far, which the agent will not finish. */
       saveUnfinished: enqueueActions(({ context, enqueue }) => {
-        const { partialReply, queue, threadId } = context;
+        const { partialReply, threadId } = context;
         if (partialReply.trim() !== '') {
           enqueue(() => {
             notifySubscribers(notify, context, threads.addMessage(threadId, 'assistant', partialReply));
           });
         }
-        for (const { content, commandId } of queue) {
-          enqueue(() => {
-            notifySubscribers(notify, context, threads.addMessage(threadId, 'user', content, commandId));
-          });
-        }
-        enqueue.assign({ partialReply: '', queue: [] });
+        enqueue.assign({ partialReply: '' });
       }),
 
       // What happens to what the agent writes and does in a turn.
@@ -372,7 +381,7 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
       sessionProfile: undefined,
       leavingAgent: undefined,
       pending: undefined,
-      queue: [],
+      queue: threads.queueOf(input.threadId),
       toolsUnderWay: [],
       partialReply: '',
       subscribers: [],
@@ -402,14 +411,31 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
       'xstate.done.actor.harness': { actions: ['stopHarness', 'forgetHarness'] },
       'xstate.error.actor.harness': { actions: 'failHarness' },
       thread_deleted: { target: '.closed', actions: 'notifyDeleted' },
+      // One that waits no longer has its turn by now, which the clients were told: nothing is left to do for it.
+      unqueue: {
+        guard: { type: 'isQueued', params: ({ event }) => event },
+        actions: [
+          { type: 'removeQueued', params: ({ event }) => event },
+          { type: 'releaseFiles', params: ({ event }) => event },
+          'saveQueue',
+          'notifyQueue'
+        ]
+      },
       // The server stops: what was said is kept, and the turn stays marked under way, so that a restart can tell.
       close: { target: '.closed', actions: 'saveUnfinished' }
     },
     states: {
       // Between turns. A message starts one, and so does the agent when it begins one unasked.
       idle: {
+        entry: 'holdQueue',
         on: {
           send: { target: 'running', actions: [{ type: 'setPending', params: ({ event }) => event }, 'saveUserMessage'] },
+          // Of those that were left waiting, one starts a turn, and the others follow it.
+          send_now: {
+            guard: { type: 'isQueued', params: ({ event }) => event },
+            target: 'running',
+            actions: [{ type: 'putNext', params: ({ event }) => event }, 'takeQueued', 'saveUserMessage']
+          },
           agent_replaced: { actions: ['stopHarness', 'forgetHarness'] },
           // Its session knows what was taken out: it ends, and the next one goes back to before that.
           thread_rewound: { actions: ['stopHarness', 'forgetHarness', 'notifyRewound'] },
@@ -444,7 +470,7 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
               'sendStatusChanged'
             ]
           },
-          // With no harness, nobody who follows it and no message that waits, the registry can let go of it.
+          // With no harness and nobody who follows it, the registry can let go of it: a message that waits is saved.
           check_idle: { guard: 'hasNothingLeft', target: 'done' }
         }
       },
@@ -457,21 +483,13 @@ export function createThreadMachine({ threads, harnesses, workspace, worktrees, 
           send: {
             actions: [
               { type: 'queueMessage', params: ({ event }) => event },
+              'saveQueue',
               { type: 'notifyQueued', params: ({ event }) => event }
             ]
           },
-          // One that waits no longer has its turn by now, which the clients were told: nothing is left to do for it.
           send_now: {
             guard: { type: 'isQueued', params: ({ event }) => event },
-            actions: [{ type: 'putNext', params: ({ event }) => event }, 'notifyQueue']
-          },
-          unqueue: {
-            guard: { type: 'isQueued', params: ({ event }) => event },
-            actions: [
-              { type: 'removeQueued', params: ({ event }) => event },
-              { type: 'releaseFiles', params: ({ event }) => event },
-              'notifyQueue'
-            ]
+            actions: [{ type: 'putNext', params: ({ event }) => event }, 'saveQueue', 'notifyQueue']
           },
           agent_replaced: { actions: 'setLeavingAgent' },
           turn_started: { actions: 'clearReply' },

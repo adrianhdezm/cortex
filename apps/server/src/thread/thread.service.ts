@@ -5,6 +5,7 @@ import {
   type HarnessId,
   type ModelId,
   type NewThread,
+  type QueuedMessage,
   type SentMessage,
   type ServerEvent,
   type Thread,
@@ -36,6 +37,7 @@ import { titleFrom } from './helpers/thread-title.helper.ts';
 import { type ThreadDaos, createThreadDaos } from './storage/thread-daos.factory.ts';
 import { toThreadMessage } from './storage/thread-message.mapper.ts';
 import type { CreateThreadMessageInput } from './storage/thread-message.schema.ts';
+import { toQueuedMessage } from './storage/thread-queued-message.mapper.ts';
 import { toThreadSkillInput } from './storage/thread-skill.mapper.ts';
 import type { ThreadSkillModel, ThreadSkillSummary } from './storage/thread-skill.schema.ts';
 import { toThread, toThreadAgentInput, toTurnModel } from './storage/thread.mapper.ts';
@@ -216,7 +218,7 @@ export class ThreadService {
 
   /**
    * Has a message that waits for the agent's turn to end, named by the id of its `send`, go to the agent in the turn under way:
-   * as soon as the agent uses a tool, and as the next turn when that one ends first. One that waits no longer is left as it is.
+   * as soon as the agent uses a tool, and as the next turn when that one ends first. With no turn under way, it starts one. One that waits no longer is left as it is.
    */
   sendNow(threadId: string, sendId: string): void {
     this.requireThread(threadId);
@@ -382,6 +384,17 @@ export class ThreadService {
     return this.#daos.threadMessageDao.hasAny({ threadId });
   }
 
+  /** The messages that wait, in the order they go, as they are saved. */
+  queueOf(threadId: string): QueuedMessage[] {
+    const filesOf = this.#fileService.filesOf(threadId);
+    return this.#daos.threadQueuedMessageDao.listByThread({ threadId }).map((message) => toQueuedMessage(message, filesOf));
+  }
+
+  /** Saves which messages wait, and in which order. One that is said needs none of it: `startMessage` and `addMessage` take it out. */
+  saveQueue(threadId: string, messages: readonly QueuedMessage[]): void {
+    this.#daos.threadQueuedMessageDao.replace({ threadId, messages });
+  }
+
   /** What continues the agent's session, when it was saved, as its harness takes it to start the next one. */
   savedSession(threadId: string): SavedSession | null {
     const saved = this.#daos.threadSessionDao.get({ threadId });
@@ -389,8 +402,8 @@ export class ThreadService {
   }
 
   /**
-   * Saves a message, with the `send` that said it for one of the user's that starts no turn: one that no turn answers, or that was
-   * given to the agent in the turn under way. An untitled thread takes its title from the first user message.
+   * Saves a message, with the `send` that said it for one of the user's that starts no turn: one that was given to the agent in the turn
+   * under way. An untitled thread takes its title from the first user message.
    */
   addMessage(threadId: string, role: ThreadMessage['role'], content: string, commandId: string | null = null): Event<'message_added'> {
     return this.#keepMessage({ threadId, role, content, commandId, model: null, effort: null });

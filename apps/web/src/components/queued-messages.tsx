@@ -49,11 +49,11 @@ function QueueButton({ name, description, isDisabled, onClick, children }: Queue
 
 /**
  * A message that waits, in a bubble like the one it will be said in, with a dashed border as it is not said yet. Under it: whether
- * it only waits or goes next, and what can be done with it. Sending it now gives it to the agent in the turn under way, editing
+ * it only waits or goes next, and what can be done with it. Sending it now gives it to the agent in the turn under way, or starts one, editing
  * takes it out of the queue and into the message box, and removing takes it out unsaid, which asks nothing: it was never said.
  */
 function QueuedMessageItem({ message }: { readonly message: QueuedMessage }) {
-  const { isConnected, editRequest, editedMessage } = useOpenThread();
+  const { status, isConnected, editRequest, editedMessage } = useOpenThread();
   const { sendNow, editQueued, unqueue } = useOpenThreadActions();
   const { content, files, commandId, isNext } = message;
   // One at a time: the message box holds the one that is edited.
@@ -63,7 +63,11 @@ function QueuedMessageItem({ message }: { readonly message: QueuedMessage }) {
     if (!isConnected) {
       return t('common.offline');
     }
-    return isNext ? t('messages.queue.isNextHint') : t('messages.queue.sendNowHint');
+    if (isNext) {
+      return t('messages.queue.isNextHint');
+    }
+    // They are left with no turn to wait for once the server stopped or the agent died in it.
+    return status === 'idle' ? t('messages.queue.startHint') : t('messages.queue.sendNowHint');
   };
   const whyEdit = (): string => {
     if (!isConnected) {

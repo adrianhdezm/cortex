@@ -100,6 +100,14 @@ describe('message-list', () => {
       expect(unqueue).toHaveBeenCalledExactlyOnceWith(two.commandId);
     });
 
+    it('says that sending one now starts a turn, when they were left with none to wait for', async () => {
+      await show({ status: 'idle', queuedMessages: [two] });
+
+      await queued().getByRole('button', { name: 'Send now' }).hover();
+
+      await expect.element(page.getByText('Starts a turn with it.', { exact: false })).toBeVisible();
+    });
+
     it('does not offer to send one now that goes next already', async () => {
       await show();
 

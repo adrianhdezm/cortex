@@ -45,7 +45,7 @@ export const serverEventSchema = z.discriminatedUnion('type', [
     isWorking: z.boolean(),
     /** What the agent has written so far of a reply it is still writing. */
     partialReply: z.string().nullable(),
-    /** Messages that wait for the agent's turn to end, in order. */
+    /** Messages that wait for the agent's turn to end, in order: with none under way, for the user to go on. */
     queuedMessages: z.array(queuedMessageSchema)
   }),
   z.object({ type: z.literal('message_queued'), threadId: z.uuid(), ...sentMessageSchema.shape }),

@@ -122,12 +122,13 @@ describe('thread.service, with files', () => {
     expect(globSync(path.join(root, '.files', '*', '*'))).toEqual([]);
   });
 
-  it('clears up what a killed server left: folders no file has, and files of messages that were never said', async () => {
+  it('clears up what a killed server left: folders no file has, and files of messages that were never saved', async () => {
     // Arrange
     const { add, daos, fileService, liveThread, pathOf, threadId } = withFiles();
-    const [said, waiting] = [await add('said.txt'), await add('waiting.txt')];
+    const [said, waiting, lost] = [await add('said.txt'), await add('waiting.txt'), await add('lost.txt')];
     liveThread.send('one', { fileIds: [said.id] });
     liveThread.send('two', { fileIds: [waiting.id] });
+    fileService.attach({ files: [lost], commandId: TWO });
     const foldersOf = (id: string) => path.join(root, '.files', id);
     mkdirSync(path.join(foldersOf(threadId), ONE));
     mkdirSync(path.join(foldersOf(TWO), ONE), { recursive: true });
@@ -137,13 +138,15 @@ describe('thread.service, with files', () => {
     await fileService.close();
 
     // Assert
-    expect(readdirSync(foldersOf(threadId))).toHaveLength(2);
+    expect(readdirSync(foldersOf(threadId))).toHaveLength(3);
     expect(readdirSync(path.join(root, '.files'))).toEqual([threadId]);
     expect(daos.threadDao.get({ id: threadId })).not.toBeNull();
-    fileService.remove(threadId, waiting.id);
-    expect(() => {
-      fileService.remove(threadId, said.id);
-    }).toThrow('was sent already');
+    fileService.remove(threadId, lost.id);
+    for (const { id } of [said, waiting]) {
+      expect(() => {
+        fileService.remove(threadId, id);
+      }).toThrow('was sent already');
+    }
     expect(pathOf('said.txt')).toBeDefined();
   });
 
