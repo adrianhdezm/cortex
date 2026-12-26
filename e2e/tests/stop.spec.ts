@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { AGENTS, expect, main, openRow, queued, say, startThread, test, unique } from './utils/test.ts';
+import { AGENTS, askSubagent, expect, main, openRow, queued, say, startThread, test, unique } from './utils/test.ts';
 
 /** Writes a line to a file every fifth of a second, for half a minute: the file says whether the command still runs. */
 const tickTo = (file: string) => `for i in $(seq 150); do echo tick >> ${file}; sleep 0.2; done`;
@@ -58,6 +58,21 @@ test.describe('stop', () => {
       await expect(main(page)).not.toContainText('word40');
     });
   }
+
+  test('ends a subagent of Codex that works for the turn, with the command it runs', async ({ app, page }) => {
+    const file = unique('ticks');
+    await startThread(page, 'Codex');
+    await askSubagent(page, `run: ${tickTo(file)}`);
+    await expect.poll(() => app.readFromThread(file)).toContain('tick');
+
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect(main(page)).toContainText('Stopped');
+
+    const ticks = app.readFromThread(file);
+    await sleep(1000);
+    expect(app.readFromThread(file)).toBe(ticks);
+    await expect(openRow(page)).toHaveAttribute('title', 'Waiting for you');
+  });
 
   test('leaves a thread free once a command that Codex left running has ended', async ({ app, page }) => {
     const file = unique('over');

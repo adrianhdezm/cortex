@@ -75,6 +75,11 @@ export async function say(page: Page, message: string): Promise<void> {
   await box.press('Enter');
 }
 
+/** Has Codex start a subagent with a message of its own, then write slowly: the stand-in for its model does so for this message. */
+export async function askSubagent(page: Page, message: string): Promise<void> {
+  await say(page, `call: collaboration spawn_agent ${JSON.stringify({ task_name: 'slowly', message, fork_turns: 'none' })}`);
+}
+
 /** The row of the open thread in the sidebar, whose title says what its agent is at. */
 export const openRow = (page: Page) => page.getByRole('navigation', { name: 'Threads' }).locator('[aria-current=true]');
 

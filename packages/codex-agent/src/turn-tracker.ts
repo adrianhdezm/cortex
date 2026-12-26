@@ -8,8 +8,11 @@ interface Waiter {
 /**
  * Which turn of the thread is under way, from the app server's notifications, and ways to wait for one to begin and for none to be
  * there. A turn can also start unasked, as when a command Codex left running ends.
+ *
+ * The app server tells of the turns of subagents too, on the same connection: those are for `SubagentTurns`.
  */
 export class TurnTracker {
+  #threadId: string | undefined;
   #active: string | undefined;
   #isStarting = false;
   /** The last turn that ended, whose `turn/start` can be answered after it has. */
@@ -21,13 +24,24 @@ export class TurnTracker {
     return this.#active;
   }
 
+  /** Says which thread is the query's own, once it is open: none of its turns has begun by then. */
+  follow(threadId: string): void {
+    this.#threadId = threadId;
+  }
+
   observe(notification: ServerNotification): void {
+    if (notification.method !== 'turn/started' && notification.method !== 'turn/completed') {
+      return;
+    }
+    const { threadId, turn } = notification.params;
+    if (threadId !== this.#threadId) {
+      return;
+    }
     if (notification.method === 'turn/started') {
-      this.#active = notification.params.turn.id;
-    } else if (notification.method === 'turn/completed') {
-      const { id } = notification.params.turn;
-      this.#lastEnded = id;
-      if (this.#active === id) {
+      this.#active = turn.id;
+    } else {
+      this.#lastEnded = turn.id;
+      if (this.#active === turn.id) {
         this.#active = undefined;
       }
     }

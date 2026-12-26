@@ -65,6 +65,46 @@ describe('thread.actor, its session and its agent', () => {
       expect(agents[1]?.resumedFrom).toEqual({ harness: 'claude', data: { sessionId: 's1' } });
     });
 
+    it('is saved also when the agent says so between turns, which starts none and keeps it open no longer', async () => {
+      // Arrange
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const { agents, daos, events, lastEventIs, liveThread, threadId } = setUp();
+      liveThread.send('one');
+      agents[0]?.emit(sessionResumable('s1'), turnEnded());
+      await lastEventIs('turn_ended');
+      const eventCount = events.length;
+      vi.advanceTimersByTime(IDLE_SESSION_MS - 60_000);
+
+      // Act
+      agents[0]?.emit(sessionResumable('s1', 'later'));
+      await vi.waitFor(() => {
+        expect(daos.threadSessionDao.get({ threadId })?.resumeState).toEqual({ sessionId: 's1', lastMessageId: 'later' });
+      });
+      const { status } = liveThread;
+      vi.advanceTimersByTime(60_000);
+
+      // Assert
+      await vi.waitFor(() => {
+        expect(agents[0]?.isClosed).toBe(true);
+      });
+      expect(status).toBe('waiting');
+      expect(events).toHaveLength(eventCount);
+    });
+
+    it('is saved also while the agent is being stopped', async () => {
+      const { agents, daos, liveThread, threadId } = setUp();
+      liveThread.send('one');
+      agents[0]?.emit({ type: 'turn_started' });
+      await liveThread.stop();
+
+      agents[0]?.emit(sessionResumable('s1'));
+
+      await vi.waitFor(() => {
+        expect(daos.threadSessionDao.get({ threadId })?.resumeState).toEqual({ sessionId: 's1' });
+      });
+      expect(liveThread.status).toBe('working');
+    });
+
     it('stays open while the agent works, however long', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { agents, liveThread } = setUp();

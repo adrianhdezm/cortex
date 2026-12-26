@@ -679,6 +679,7 @@ export const es: Messages = {
     commit: 'Commit',
     pullRequest: 'Pull request',
     pullRequests: 'Pull requests',
+    waitForSubagents: 'Esperar a los subagentes',
     added: 'se añadió {{path}}',
     updated: 'se editó {{path}}',
     deleted: 'se eliminó {{path}}',

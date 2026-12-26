@@ -668,6 +668,7 @@ export const en = {
     commit: 'Commit',
     pullRequest: 'Pull request',
     pullRequests: 'Pull requests',
+    waitForSubagents: 'Wait for subagents',
     added: 'added {{path}}',
     updated: 'edited {{path}}',
     deleted: 'deleted {{path}}',

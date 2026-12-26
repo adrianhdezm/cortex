@@ -72,3 +72,6 @@ export const OUTCOME: Record<Exclude<Turn['status'], 'inProgress'>, TurnOutcome>
   interrupted: 'stopped',
   failed: 'failed'
 };
+
+/** What Codex's model calls the tool it waits for its subagents with. */
+export const WAIT_TOOL = 'wait_agent';
