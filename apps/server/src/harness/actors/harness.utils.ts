@@ -5,7 +5,7 @@ import type { HarnessId } from '@cortex/protocol';
 import type { PendingWork } from '../../platform/lib/pending-work.ts';
 import { logger } from '../../platform/logger.ts';
 import { AGENT_STOPPED_MESSAGE, START_FAILED_MESSAGE } from '../harness.constants.ts';
-import type { Harness, HarnessEvent, HarnessFailure, HarnessSession, OpenMcpAccess, SessionStart } from '../harness.interface.ts';
+import type { Harness, HarnessFailure, HarnessSession, OpenMcpAccess, SessionEvent, SessionStart } from '../harness.interface.ts';
 import type { HarnessCommand } from './harness.context.ts';
 
 /** What a session is run with. */
@@ -23,7 +23,7 @@ export interface SessionSurroundings {
  * has MCP servers can reach them for as long as it is there, and not a moment longer.
  */
 export function sessionFor({ harnesses, closing, openMcpAccess, onFailure }: SessionSurroundings) {
-  return fromCallback<HarnessCommand, SessionStart, HarnessEvent | HarnessFailure>(({ input, sendBack, receive }) => {
+  return fromCallback<HarnessCommand, SessionStart, SessionEvent | HarnessFailure>(({ input, sendBack, receive }) => {
     const { threadId, harnessId, ...options } = input;
     const { mcpServers } = options.profile;
     const mcp = mcpServers.length === 0 ? undefined : openMcpAccess(threadId, mcpServers);

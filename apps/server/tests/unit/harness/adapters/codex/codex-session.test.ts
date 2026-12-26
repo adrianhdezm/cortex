@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CodexHarness } from '../../../../../src/harness/adapters/codex/codex-harness.ts';
-import type { AgentProfile, HarnessEvent, ResumeState } from '../../../../../src/harness/harness.interface.ts';
+import type { AgentProfile, ResumeState, SessionEvent } from '../../../../../src/harness/harness.interface.ts';
 
 const FAKE_CODEX = fileURLToPath(import.meta.resolve('@cortex/codex-agent/fake-codex'));
 
@@ -40,7 +40,7 @@ describe('codex-session', () => {
       skillsFolder: skills.length === 0 ? undefined : '/skills/a/cortex',
       resumeFrom
     });
-    const events: HarnessEvent[] = [];
+    const events: SessionEvent[] = [];
     void (async () => {
       for await (const event of session.events) {
         events.push(event);

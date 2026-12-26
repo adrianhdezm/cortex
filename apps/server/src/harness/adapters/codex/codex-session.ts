@@ -2,7 +2,8 @@ import { type Query, type QueryInput, type QueryOptions, query } from '@cortex/c
 
 import { AsyncQueue } from '../../../platform/lib/async-queue.ts';
 import { logger } from '../../../platform/logger.ts';
-import type { HarnessEvent, HarnessSession, ResumeState } from '../../harness.interface.ts';
+import type { HarnessSession, ResumeState, SessionEvent } from '../../harness.interface.ts';
+import { CodexCommands } from './codex-commands.ts';
 import { codexDeveloperNotesOf } from './codex-developer-notes.ts';
 import { type CodexSkills, codexPromptOf } from './codex-prompt.ts';
 import { CodexEventReader, type CodexResumeData, codexResumeDataSchema } from './codex-reader.ts';
@@ -25,7 +26,7 @@ export interface CodexSessionStart {
  * has none any more.
  */
 export class CodexSession implements HarnessSession {
-  readonly events: AsyncIterable<HarnessEvent>;
+  readonly events: AsyncIterable<SessionEvent>;
   readonly #resumed: CodexResumeData | undefined;
   /** Whether nothing says which turn to go back to: the session then starts without what was said. */
   readonly #isLost: boolean;
@@ -69,17 +70,19 @@ export class CodexSession implements HarnessSession {
     return this.#running.close();
   }
 
-  async *#run(): AsyncGenerator<HarnessEvent, void> {
+  async *#run(): AsyncGenerator<SessionEvent, void> {
     if (this.#isLost) {
       yield { type: 'session_reset' };
     }
     const reader = new CodexEventReader(this.#resumed, this.#skillsNote);
+    const commands = new CodexCommands();
     for await (const event of this.#running) {
       // Such as a sandbox it runs without what it needs, which would otherwise go unsaid.
       if (event.method === 'configWarning') {
         logger.warn({ summary: event.params.summary, details: event.params.details }, 'codex config warning');
       }
       yield* reader.read(event);
+      yield* commands.read(event);
     }
   }
 }

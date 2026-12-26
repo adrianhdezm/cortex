@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AgentProfile, HarnessEvent, HarnessSession } from '../../../../src/harness/harness.interface.ts';
+import type { AgentProfile, HarnessSession, SessionEvent } from '../../../../src/harness/harness.interface.ts';
 import { DEFAULT_MODELS } from '../../../utils/fake-harness.ts';
 import { realClaude, realCodex } from '../../../utils/real-harnesses.ts';
 
@@ -11,7 +11,7 @@ const profile: Omit<AgentProfile, 'model'> = { effort: null, instructions: 'Be b
 
 /** Reads a session to its end, keeping how each turn ended and whether its events ended with an error. */
 function follow(session: HarnessSession) {
-  const events: HarnessEvent[] = [];
+  const events: SessionEvent[] = [];
   const outcomes: string[] = [];
   const ending: { isEnded: boolean; error?: unknown } = { isEnded: false };
   void (async () => {
