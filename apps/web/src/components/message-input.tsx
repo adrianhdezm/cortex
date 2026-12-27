@@ -4,7 +4,6 @@ import type { ThreadSkill } from '@cortex/protocol';
 
 import { SkillMenu } from '~/components/skill-menu';
 import { InputGroupTextarea } from '~/components/ui/input-group';
-import { useMediaQuery } from '~/hooks/use-media-query';
 import { useRecall } from '~/hooks/use-recall';
 import { useSkillMenu } from '~/hooks/use-skill-menu';
 import { useThreadSkills } from '~/hooks/use-thread-skills';
@@ -74,9 +73,7 @@ export function MessageInput({ value, onChange, suggestion, isRecalled, onRecall
   }, [editedId]);
 
   const ready = skills.length === 0 ? t('messages.placeholder') : t('messages.placeholderWithSkills');
-  const hasTab = useMediaQuery('(pointer: fine)');
-  const offered = suggestion !== null && hasTab ? t('messages.suggestion', { prompt: suggestion }) : suggestion;
-  const placeholder = isConnected ? (offered ?? ready) : t('messages.connecting');
+  const placeholder = isConnected ? (suggestion ?? ready) : t('messages.connecting');
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     // While an input method is composing, Enter picks a word and Escape drops it.

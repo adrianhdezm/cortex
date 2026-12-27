@@ -628,7 +628,6 @@ export const en = {
     all: 'Messages',
     send: 'Send',
     placeholder: 'Type a message...',
-    suggestion: '{{prompt}}  (Tab)',
     useSuggestion: 'Use',
     useSuggestionLabel: 'Use suggestion: {{prompt}}',
     placeholderWithSkills: 'Type a message, or / for a skill...',

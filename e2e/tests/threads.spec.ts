@@ -39,9 +39,9 @@ test.describe('threads', () => {
       const box = page.getByRole('textbox', { name: 'Message' });
       await startThread(page, agent);
       await say(page, 'Fix the login, then suggest Add a test');
-      await expect(box).toHaveAttribute('placeholder', /^Add a test/);
+      await expect(box).toHaveAttribute('placeholder', 'Add a test');
       await page.reload();
-      await expect(box).toHaveAttribute('placeholder', /^Add a test/);
+      await expect(box).toHaveAttribute('placeholder', 'Add a test');
 
       await box.press('Tab');
       await expect(box).toHaveValue('Add a test');
@@ -49,7 +49,7 @@ test.describe('threads', () => {
       await box.press('Enter');
 
       await expect(main(page)).toContainText('Answer 2: Add a test');
-      await expect(box).not.toHaveAttribute('placeholder', /^Add a test/);
+      await expect(box).not.toHaveAttribute('placeholder', 'Add a test');
     });
 
     test(`has ${agent} answer messages that waited one by one, in order, also after a reload`, async ({ page }) => {

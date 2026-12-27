@@ -73,7 +73,7 @@ describe('message-draft', () => {
     const send = vi.fn();
     await render(<Screen suggestedPrompt="Add a test" send={send} />);
     const input = page.getByRole('textbox', { name: 'Message' });
-    await expect.element(input).toHaveAttribute('placeholder', 'Add a test  (Tab)');
+    await expect.element(input).toHaveAttribute('placeholder', 'Add a test');
     await expect.element(input).toHaveFocus();
 
     // Act
@@ -117,6 +117,6 @@ describe('message-draft', () => {
 
     const input = page.getByRole('textbox', { name: 'Message' });
     await expect.element(input).toBeInTheDocument();
-    await expect.element(input).not.toHaveAttribute('placeholder', expect.stringContaining('Add a test') as unknown as string);
+    await expect.element(input).not.toHaveAttribute('placeholder', expect.stringContaining('Add a test'));
   });
 });

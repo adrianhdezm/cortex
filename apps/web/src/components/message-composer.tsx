@@ -175,9 +175,7 @@ export function MessageComposer({ threadId }: { readonly threadId: string }) {
   const isOverLimit = isTooLong || hasTooManyFiles;
   const canReach = isConnected && status !== 'opening';
   const missing = useMissingHarness();
-  const suggested = useSuggestedPrompt();
-  // Only for a box with nothing at all in it, which is where it shows and what it would replace.
-  const suggestion = draft === '' && isEmpty && editedMessage === null ? suggested : null;
+  const suggestion = useSuggestedPrompt({ draft, files });
   const canSend = canReach && isReady && missing === null;
 
   const handleSubmit = (event: SubmitEvent): void => {

@@ -640,7 +640,6 @@ export const es: Messages = {
     all: 'Mensajes',
     send: 'Enviar',
     placeholder: 'Escribe un mensaje...',
-    suggestion: '{{prompt}}  (Tab)',
     useSuggestion: 'Usar',
     useSuggestionLabel: 'Usar sugerencia: {{prompt}}',
     placeholderWithSkills: 'Escribe un mensaje, o / para usar una habilidad...',

@@ -643,7 +643,6 @@ export const de: Messages = {
     all: 'Nachrichten',
     send: 'Senden',
     placeholder: 'Schreibe eine Nachricht...',
-    suggestion: '{{prompt}}  (Tab)',
     useSuggestion: 'Nehmen',
     useSuggestionLabel: 'Vorschlag nehmen: {{prompt}}',
     placeholderWithSkills: 'Schreibe eine Nachricht oder / für einen Skill...',

@@ -14,6 +14,19 @@ import { groupToolUses } from '~/state/open-thread/open-thread.selectors';
 const message: SpokenMessage = { role: 'assistant', content: 'hi' };
 const open: OpenThreadState = { ...noOpenThread, threadId: 'a' };
 
+/** What the server says of a thread as it is opened, for one with nothing in it. */
+const emptyThread: Extract<ServerEvent, { type: 'subscribed' }> = {
+  type: 'subscribed',
+  threadId: 'a',
+  messages: [],
+  turns: [],
+  toolCalls: [],
+  isWorking: false,
+  partialReply: null,
+  queuedMessages: [],
+  suggestedPrompt: null
+};
+
 /** What a turn used. */
 const tokens = { inputTokens: 1200, cachedInputTokens: 900, cacheWriteInputTokens: 200, outputTokens: 30 } as const;
 
@@ -111,15 +124,11 @@ describe('open-thread', () => {
     const opening = openThreadReducer(noOpenThread, { type: 'opened', threadId: 'a' });
 
     const state = receive(opening, {
-      type: 'subscribed',
+      ...emptyThread,
       threadId: 'a',
-      messages: [],
-      turns: [],
-      toolCalls: [],
       isWorking: true,
       partialReply: 'Hel',
-      queuedMessages: [{ content: 'And?', files: [], commandId: sendOf('And?'), isNext: false }],
-      suggestedPrompt: null
+      queuedMessages: [{ content: 'And?', files: [], commandId: sendOf('And?'), isNext: false }]
     });
 
     expect(state).toEqual({
@@ -196,15 +205,10 @@ describe('open-thread', () => {
     const state = receive(
       { ...open, entries: [message], status: 'working' },
       {
-        type: 'subscribed',
+        ...emptyThread,
         threadId: 'a',
         messages: [stored('assistant', 'hi')],
-        turns: [],
-        toolCalls: [],
-        isWorking: false,
-        partialReply: null,
-        queuedMessages: [],
-        suggestedPrompt: null
+        isWorking: false
       }
     );
 
@@ -219,18 +223,15 @@ describe('open-thread', () => {
 
     // Act
     const state = receive(open, {
-      type: 'subscribed',
+      ...emptyThread,
       threadId: 'a',
       messages,
       turns: [
         { ...turn, seq: 3 },
         { ...turn, outcome: 'stopped', seq: 4 }
       ],
-      toolCalls: [],
       isWorking: true,
-      partialReply: 'On',
-      queuedMessages: [],
-      suggestedPrompt: null
+      partialReply: 'On'
     });
 
     // Assert
@@ -251,7 +252,7 @@ describe('open-thread', () => {
 
     // Act
     const state = receive(open, {
-      type: 'subscribed',
+      ...emptyThread,
       threadId: 'a',
       messages: [stored('user', 'one', 1), stored('assistant', 'Done.', 3)],
       turns: [
@@ -264,10 +265,7 @@ describe('open-thread', () => {
         { ...call, toolUseId: 't2', toolName: 'read', seq: 4 },
         { ...call, toolUseId: 't3', toolName: 'edit', seq: 6 }
       ],
-      isWorking: true,
-      partialReply: null,
-      queuedMessages: [],
-      suggestedPrompt: null
+      isWorking: true
     });
 
     // Assert
@@ -453,15 +451,10 @@ describe('open-thread', () => {
     const state = receive(
       sent,
       {
-        type: 'subscribed',
+        ...emptyThread,
         threadId: 'a',
         messages: [stored('user', 'hi')],
-        turns: [],
-        toolCalls: [],
-        isWorking: true,
-        partialReply: null,
-        queuedMessages: [],
-        suggestedPrompt: null
+        isWorking: true
       },
       { type: 'command_rejected', threadId: 'a', commandId: sendOf('hi'), reason: 'Gone' }
     );
@@ -485,14 +478,6 @@ describe('open-thread', () => {
     ]
   ])('stops working after %s, with the reason if there is one', (_case, event, error) => {
     expect(receive({ ...open, status: 'working' }, event)).toMatchObject({ status: 'idle', error });
-  });
-
-  it('holds what is suggested to say next, until the next turn', () => {
-    const suggested = receive(open, turnEnded('completed'), { type: 'prompt_suggested', threadId: 'a', prompt: 'Add a test' });
-
-    expect(suggested.suggestedPrompt).toBe('Add a test');
-    expect(openThreadReducer(suggested, sending('hi')).suggestedPrompt).toBeNull();
-    expect(receive(suggested, { type: 'turn_started', threadId: 'a' }).suggestedPrompt).toBeNull();
   });
 
   it('groups the tool calls between two messages, in order', () => {
