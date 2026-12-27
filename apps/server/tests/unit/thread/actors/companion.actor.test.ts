@@ -152,15 +152,16 @@ describe('companion.actor', () => {
   });
 
   it('leaves the thread as it is when it crashes, and is started no more after the third time', async () => {
-    // An answer without its text has it throw where nothing catches it.
-    const { liveThread, model, title, turn } = named(() => Promise.resolve({ type: 'answered' } as unknown as ModelAnswer));
+    // An answer that is no text has it throw where nothing catches it.
+    const { harnesses, liveThread, title, turn } = named();
+    const ask = vi.spyOn(harnesses, 'ask').mockResolvedValue(undefined as unknown as string);
 
     for (const content of ['one', 'two', 'three', 'four', 'five']) {
       await turn(content);
       await new Promise(setImmediate);
     }
 
-    expect(model.questions).toHaveLength(3);
+    expect(ask).toHaveBeenCalledTimes(3);
     expect(title()).toBe('one');
     expect(liveThread.status).toBe('waiting');
   });

@@ -815,7 +815,8 @@ Boundaries, enforced in the package's `eslint.config.js`:
   server runs: ask the service each time. A harness is always told its model by name, `AgentProfile.model`, and has no default of its own.
 - **What the app itself asks a model goes through `HarnessService.ask`**, as the companion of a thread does to name it and to suggest a prompt: one question, with no
   session and no tools that run or change something. It goes to the companion model that was picked for the harness, or `SMALL_MODEL`, and
-  once more to the model of the thread's agent when that one does not answer. One the login does not have is not asked again until it is
+  once more to the model of the thread's agent when that one does not answer, or answers something else than it was asked,
+  which `isAnswer` of the question tells and the log says. One the login does not have is not asked again until it is
   picked again or the server restarts. **While the companion is turned off, no model is asked and no thread starts one**, `isCompanionOn`:
   whatever else the companion comes to do has to hold to that. What it asks is not in a thread's tokens, which are its agent's.
 - **`threads.title_source` says who named a thread**, for `ThreadTitleService`, which gives a thread what titles it gets by itself: the start of its first `message`, the `companion`, which

@@ -2,7 +2,7 @@ import type { ServerEvent } from '@cortex/protocol';
 
 import type { HarnessService } from '../harness/harness.service.ts';
 import type { DbClient } from '../platform/database/client.ts';
-import { suggestionFromAnswer, suggestionQuestion } from './helpers/prompt-suggestion.helper.ts';
+import { isSuggestionAnswer, suggestionFromAnswer, suggestionQuestion } from './helpers/prompt-suggestion.helper.ts';
 import { type ThreadDaos, createThreadDaos } from './storage/thread-daos.factory.ts';
 import { toTurnModel } from './storage/thread.mapper.ts';
 import type { CompanionTask } from './thread-title.service.ts';
@@ -29,7 +29,10 @@ export class PromptSuggestionService {
     }
     const content = suggestionQuestion(said.content, reply.content);
     const agentModel = toTurnModel(thread, this.#harnessService.defaultModel(thread.harness));
-    return { harness: thread.harness, question: { instructions: SUGGESTION_INSTRUCTIONS, content, agentModel } };
+    return {
+      harness: thread.harness,
+      question: { instructions: SUGGESTION_INSTRUCTIONS, content, agentModel, isAnswer: isSuggestionAnswer }
+    };
   }
 
   /** Keeps the prompt in what a model answered, for who opens the thread later, and gives the event that says it. `null` for none. */

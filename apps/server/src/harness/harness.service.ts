@@ -26,9 +26,13 @@ import type { Harness, ModelQuestion, OpenMcpAccess } from './harness.interface.
 import { CompanionSettingsDao } from './storage/companion-settings.dao.ts';
 import { HarnessSettingsDao } from './storage/harness-settings.dao.ts';
 
-/** A question of the app's own, about a thread: `agentModel` is what the agent of that thread runs on. */
+/**
+ * A question of the app's own, about a thread: `agentModel` is what the agent of that thread runs on, and `isAnswer` tells an answer
+ * from what a small model may say instead, such as a reply to the message it is asked about.
+ */
 export interface CompanionQuestion extends Omit<ModelQuestion, 'model'> {
   readonly agentModel: ModelId;
+  readonly isAnswer: (text: string) => boolean;
 }
 
 /**
@@ -180,7 +184,7 @@ export class HarnessService {
   }
 
   /**
-   * Asks the companion model of the harness, and once more the model of the agent when that one does not answer. One the login does not
+   * Asks the companion model of the harness, and once more the model of the agent when that one does not answer, or not what it was asked. One the login does not
    * have is not asked again. Empty when neither answers, on a harness that is not set up, and while the companion is off; rejects once the signal aborts, or
    * the companion is turned off.
    */
@@ -202,7 +206,7 @@ export class HarnessService {
     return picked !== null && isModelOf(id, picked) ? picked : SMALL_MODEL[id];
   }
 
-  async #askInTurn(id: HarnessId, { agentModel, ...question }: CompanionQuestion, signal: AbortSignal): Promise<string> {
+  async #askInTurn(id: HarnessId, { agentModel, isAnswer, ...question }: CompanionQuestion, signal: AbortSignal): Promise<string> {
     const harness = this.#harnesses.get(id);
     if (!harness || !this.has(id) || !this.isCompanionOn) {
       return '';
@@ -211,10 +215,12 @@ export class HarnessService {
     const models = new Set(this.#missingModels.has(companionModel) ? [agentModel] : [companionModel, agentModel]);
     for (const model of models) {
       const answer = await harness.ask({ ...question, model }, signal);
-      if (answer.type === 'answered') {
+      if (answer.type === 'answered' && isAnswer(answer.text)) {
         return answer.text;
       }
-      logger.warn({ harness: id, model, reason: answer.message }, 'companion model did not answer');
+      // Not what it said, which is of a thread: only how long it was.
+      const reason = answer.type === 'answered' ? `it said something else, ${String(answer.text.length)} characters long` : answer.message;
+      logger.warn({ harness: id, model, reason }, 'companion model did not answer');
       if (answer.type === 'model_missing') {
         this.#missingModels.add(model);
       }

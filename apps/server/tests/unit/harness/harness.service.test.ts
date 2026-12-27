@@ -79,7 +79,8 @@ describe('harness.service', () => {
   });
 
   describe('a question for the companion', () => {
-    const question = { instructions: 'Name it.', content: 'hi', agentModel: 'claude-opus-5-5' as const };
+    const isAnswer = (text: string) => text !== '' && text !== 'Hi! How can I help?';
+    const question = { instructions: 'Name it.', content: 'hi', agentModel: 'claude-opus-5-5' as const, isAnswer };
     const setUp = async () => {
       const { harnesses, models } = fakeHarnesses(daos.db);
       await harnesses.check();
@@ -125,6 +126,16 @@ describe('harness.service', () => {
 
       expect(answers).toEqual(['', '']);
       expect(asked()).toEqual(['claude-haiku-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-opus-5-5']);
+    });
+
+    it('goes to the model of the agent too when the companion’s says something else than it was asked', async () => {
+      const { model, ask, asked } = await setUp();
+      model.answer = ({ model }) =>
+        Promise.resolve({ type: 'answered', text: model === 'claude-opus-5-5' ? 'Greeting' : 'Hi! How can I help?' });
+
+      await expect(ask()).resolves.toBe('Greeting');
+
+      expect(asked()).toEqual(['claude-haiku-5-5', 'claude-opus-5-5']);
     });
 
     it('goes to no model while the companion is off, and one under way ends as it is turned off', async () => {

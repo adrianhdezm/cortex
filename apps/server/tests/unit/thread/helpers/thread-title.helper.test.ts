@@ -28,7 +28,7 @@ describe('thread-title.helper', () => {
   it('asks with the start of a long message', () => {
     const question = titleQuestion(`Fix it. ${'x'.repeat(10_000)}`);
 
-    expect(question).toMatch(/^<first-message>\nFix it\. x+\n<\/first-message>$/);
-    expect(question.length).toBeLessThan(4100);
+    expect(question).toMatch(/^<first-message>\nFix it\. x+\n<\/first-message>\n\nWrite the title .+$/);
+    expect(question.length).toBeLessThan(4300);
   });
 });

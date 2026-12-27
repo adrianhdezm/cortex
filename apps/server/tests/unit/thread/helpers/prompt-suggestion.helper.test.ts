@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { suggestionFromAnswer, suggestionQuestion } from '../../../../src/thread/helpers/prompt-suggestion.helper.ts';
+import { isSuggestionAnswer, suggestionFromAnswer, suggestionQuestion } from '../../../../src/thread/helpers/prompt-suggestion.helper.ts';
 
 describe('prompt-suggestion.helper', () => {
   it.each([
@@ -17,11 +17,21 @@ describe('prompt-suggestion.helper', () => {
     expect(suggestionFromAnswer(answer)).toBeNull();
   });
 
+  it.each([
+    ['Add a test for it', true],
+    ['NONE', true],
+    ['"None."', true],
+    ['', false],
+    ['Lisbon is the capital.\n\nIt is on the coast.', false]
+  ])('knows whether %j is what it was asked', (answer, isAnswer) => {
+    expect(isSuggestionAnswer(answer)).toBe(isAnswer);
+  });
+
   it('asks with the start of a long message and the end of a long reply', () => {
     const question = suggestionQuestion(`Fix it. ${'x'.repeat(10_000)}`, `${'y'.repeat(10_000)} No test yet.`);
 
     expect(question).toContain('Fix it.');
     expect(question).toContain('No test yet.');
-    expect(question.length).toBeLessThan(10_200);
+    expect(question.length).toBeLessThan(10_400);
   });
 });

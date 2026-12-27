@@ -49,7 +49,11 @@ export class ThreadTitleService {
       return null;
     }
     const agentModel = toTurnModel(thread, this.#harnessService.defaultModel(thread.harness));
-    return { harness: thread.harness, question: { instructions: TITLE_INSTRUCTIONS, content: titleQuestion(content), agentModel } };
+    const isAnswer = (answer: string): boolean => titleFromAnswer(answer) !== null;
+    return {
+      harness: thread.harness,
+      question: { instructions: TITLE_INSTRUCTIONS, content: titleQuestion(content), agentModel, isAnswer }
+    };
   }
 
   /** Gives the thread the title in what a model answered, unless there is none in it, or the user gave one meanwhile. Whether it has. */
