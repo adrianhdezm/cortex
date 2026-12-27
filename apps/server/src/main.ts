@@ -56,10 +56,11 @@ delete process.env.WATCH_REPORT_DEPENDENCIES;
 const config = readConfig();
 const { databaseFile, harnessHome, keyFile } = config;
 
+// For this account alone: the threads and the transcripts are in it. Made before what is in it, which would open it to others.
+mkdirSync(config.cortexHome, { recursive: true, mode: 0o700 });
 mkdirSync(harnessHome.claude, { recursive: true });
 mkdirSync(harnessHome.codex, { recursive: true });
 
-mkdirSync(path.dirname(databaseFile), { recursive: true });
 const { sqlite, db } = createDbClient(databaseFile);
 applyMigrations(db);
 

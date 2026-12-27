@@ -1,6 +1,9 @@
-/** What Cortex itself is set up with, and what the package manager it was started by gives its scripts. */
+/**
+ * What Cortex itself is set up with, and what the package manager it was started by gives its scripts. `DATABASE_URL` is no setting of
+ * it any more, and still in the `.env` of who had it before: a repository's own tools would take it for theirs.
+ */
 const OWN_VARIABLES =
-  /^(?:ANTHROPIC|CLAUDE|CODEX|CORTEX|OPENAI|npm)_|^(?:CLAUDECODE|DEFAULT_HARNESS|INIT_CWD|LOG_LEVEL|NODE_ENV|PNPM_SCRIPT_SRC_DIR|PORT)$/;
+  /^(?:ANTHROPIC|CLAUDE|CODEX|CORTEX|OPENAI|npm)_|^(?:CLAUDECODE|DATABASE_URL|DEFAULT_HARNESS|INIT_CWD|LOG_LEVEL|NODE_ENV|PNPM_SCRIPT_SRC_DIR|PORT)$/;
 
 /** How much of what a command wrote says why it failed. */
 const LINES_TOLD = 8;

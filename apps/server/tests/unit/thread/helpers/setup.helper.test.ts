@@ -12,6 +12,7 @@ describe('setup.helper', () => {
       ANTHROPIC_API_KEY: 'x',
       OPENAI_API_KEY: 'x',
       CORTEX_HOME: '/home/me/.cortex',
+      DATABASE_URL: 'data/cortex.db',
       NODE_ENV: 'production',
       PORT: '3001',
       npm_config_user_agent: 'pnpm'

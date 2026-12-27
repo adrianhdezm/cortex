@@ -24,7 +24,7 @@ Keys go in `.env`, which is read when Cortex starts. After a change, `pnpm dev` 
 Log in from the repository root, after `pnpm install`:
 
 ```sh
-mkdir -p ~/.cortex/harnesses/codex
+mkdir -m 700 -p ~/.cortex ~/.cortex/harnesses/codex
 CODEX_HOME="$HOME/.cortex/harnesses/codex" pnpm --filter @cortex/codex-agent exec codex login
 ```
 

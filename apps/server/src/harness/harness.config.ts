@@ -18,8 +18,8 @@ export interface CodexGatewayConfig {
 /** What the harnesses are set up with. `config.ts` reads it from the environment, as it does all of the server's settings. */
 export interface HarnessConfig {
   /**
-   * Where each harness keeps its settings, its transcripts and, for Codex, its login. Folders of the app's own unless `.env` names
-   * others, so that the Claude Code and the Codex set up on the machine stay out of the threads.
+   * Where each harness keeps its settings, its transcripts and, for Codex, its login. Folders of the app's own,
+   * so that the Claude Code and the Codex set up on the machine stay out of the threads.
    */
   readonly harnessHome: Readonly<Record<HarnessId, string>>;
   readonly claude: ClaudeLogin & { readonly defaultModel: ModelId<'claude'> | undefined };
