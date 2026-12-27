@@ -1,40 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSuggestionAnswer, suggestionFromAnswer, suggestionQuestion } from '../../../../src/thread/helpers/prompt-suggestion.helper.ts';
+import { suggestionFromAnswer, suggestionQuestion } from '../../../../src/thread/helpers/prompt-suggestion.helper.ts';
+
+const REPLY = 'Porto it is. Which dates are you going?\n\nShall I start with the hotel?';
 
 describe('prompt-suggestion.helper', () => {
   it.each([
-    ['Add a test for it', 'Add a test for it'],
-    [' "Add a test for it."\n', 'Add a test for it.'],
-    ['Yes, do it', 'Yes, do it'],
-    ['Add a test for `useRecall`', 'Add a test for `useRecall`'],
-    ['"Login" and "Logout"', '"Login" and "Logout"'],
-    ['Remove none of them', 'Remove none of them']
+    ['STEP: Add a test for it', 'Add a test for it'],
+    [' STEP: "Add a test for it."\n', 'Add a test for it.'],
+    ['OFFER: Yes, translate it', 'Yes, translate it'],
+    ['STEP: Can you start with the museums?', 'Can you start with the museums?'],
+    ['**CONFIRM:** Yes, do it', 'Yes, do it'],
+    ['`STEP: Add a test`', 'Add a test'],
+    ['STEP: Add a test for `useRecall`', 'Add a test for `useRecall`'],
+    ['STEP: "Login" and "Logout"', '"Login" and "Logout"'],
+    ['The agent wrote code.\n\nSTEP: Add a test for it', 'Add a test for it']
   ])('reads the prompt in %j', (answer, prompt) => {
-    expect(suggestionFromAnswer(answer)).toBe(prompt);
+    expect(suggestionFromAnswer(answer, REPLY)).toBe(prompt);
   });
 
   it.each([
     '',
     ' \n',
-    'NONE',
-    'none.',
-    'A greeting asks for nothing, so there is no clear next message. NONE',
-    'One line\nand another',
-    'long '.repeat(40)
+    'DONE',
+    'ASKED',
+    'ASKED: Which dates are you going?',
+    'STEP:',
+    'I can’t tell what you want from a greeting alone. NONE',
+    'Nothing obvious follows: the agent gave a complete recipe with no step left to do.',
+    'Add a test for it',
+    'STEP: Which dates are you going? I’ll tell you my dates',
+    'CONFIRM: shall I start with the hotel?',
+    'OFFER: Nothing obvious follows, as the agent gave a complete recipe with no step left to do at all',
+    `STEP: ${'long'.repeat(41)}`
   ])('finds no prompt in %j', (answer) => {
-    expect(suggestionFromAnswer(answer)).toBeNull();
-  });
-
-  it.each([
-    ['Add a test for it', true],
-    ['NONE', true],
-    ['"None."', true],
-    ['A greeting asks for nothing, so there is no clear next message.\n\n**NONE**', true],
-    ['', false],
-    ['Lisbon is the capital.\n\nIt is on the coast.', false]
-  ])('knows whether %j is what it was asked', (answer, isAnswer) => {
-    expect(isSuggestionAnswer(answer)).toBe(isAnswer);
+    expect(suggestionFromAnswer(answer, REPLY)).toBeNull();
   });
 
   it('asks with the start of a long message and the end of a long reply', () => {
@@ -42,6 +42,6 @@ describe('prompt-suggestion.helper', () => {
 
     expect(question).toContain('Fix it.');
     expect(question).toContain('No test yet.');
-    expect(question.length).toBeLessThan(10_400);
+    expect(question.length).toBeLessThan(10_500);
   });
 });

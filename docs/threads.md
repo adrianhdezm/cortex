@@ -26,7 +26,7 @@ Each name costs one request to the model, which is not in the tokens the thread 
 When a turn is done and no message waits, the companion suggests what you may say next, such as a step the agent said is left. It reads your last message and the end of the agent's reply, and writes in your language.
 
 - It is in the empty message box, in grey. **Tab** puts it in, or **Use** on a touch screen, and you change or send it there. It is never sent by itself.
-- Often there is none. The companion suggests nothing when nothing obvious follows, and it is not asked after a turn that was stopped or failed.
+- Often there is none. The companion suggests nothing when nothing obvious follows, or when the agent asks something only you can answer, and it is not asked after a turn that was stopped or failed.
 - A suggestion is gone with your next message, and when you go back to an earlier one.
 - The switch for the companion turns suggestions off too.
 

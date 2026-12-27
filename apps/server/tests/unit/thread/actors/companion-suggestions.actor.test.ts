@@ -13,7 +13,7 @@ describe('companion.actor, suggestions', () => {
   afterEach(closeTestDbs);
 
   /** A thread whose companion's model gives this answer. */
-  function suggested(answer: () => Promise<ModelAnswer> = () => Promise.resolve(answered('"Add a test for it"'))) {
+  function suggested(answer: () => Promise<ModelAnswer> = () => Promise.resolve(answered('STEP: "Add a test for it"'))) {
     const thread = setUp({ title: 'Plans' });
     const { agents, daos, events, liveThread, model, threadId } = thread;
     model.answer = answer;
@@ -50,7 +50,8 @@ describe('companion.actor, suggestions', () => {
     // Arrange
     const { promise, resolve } = Promise.withResolvers<ModelAnswer>();
     const { agents, daos, lastEventIs, liveThread, model, threadId } = setUp();
-    model.answer = ({ content }) => (content.startsWith('<first-message>') ? promise : Promise.resolve(answered('Add a test for it')));
+    model.answer = ({ content }) =>
+      content.startsWith('<first-message>') ? promise : Promise.resolve(answered('STEP: Add a test for it'));
 
     // Act
     liveThread.send('hi');
@@ -102,7 +103,7 @@ describe('companion.actor, suggestions', () => {
 
     // Act
     thread.liveThread.send('something else');
-    resolve(answered('Add a test for it'));
+    resolve(answered('STEP: Add a test for it'));
     await new Promise(setImmediate);
 
     // Assert
@@ -138,7 +139,7 @@ describe('companion.actor, suggestions', () => {
   });
 
   it('suggests nothing when nothing follows', async () => {
-    const { events, model, saved, turn } = suggested(() => Promise.resolve(answered('NONE')));
+    const { events, model, saved, turn } = suggested(() => Promise.resolve(answered('DONE')));
 
     turn('fix the login');
     await vi.waitFor(() => {

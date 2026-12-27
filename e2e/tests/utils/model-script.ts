@@ -63,9 +63,11 @@ export function isCompanionQuestion(text: string): boolean {
  * `then suggest <prompt>`; for any other, an answer with neither in it.
  */
 function companionAnswer(question: string): string {
-  const isTitle = question.startsWith('<first-message>');
-  const pattern = isTitle ? /call this thread (.+)/ : /then suggest (.+)/;
-  return pattern.exec(question)?.[1] ?? (isTitle ? '.' : 'NONE');
+  if (question.startsWith('<first-message>')) {
+    return /call this thread (.+)/.exec(question)?.[1] ?? '.';
+  }
+  const prompt = /then suggest (.+)/.exec(question)?.[1];
+  return prompt === undefined ? 'DONE' : `STEP: ${prompt}`;
 }
 
 /**
