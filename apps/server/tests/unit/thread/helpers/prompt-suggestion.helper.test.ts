@@ -6,7 +6,9 @@ describe('prompt-suggestion.helper', () => {
   it.each([
     ['Add a test for it', 'Add a test for it'],
     [' "Add a test for it."\n', 'Add a test for it.'],
-    ['Yes, do it', 'Yes, do it']
+    ['Yes, do it', 'Yes, do it'],
+    ['Add a test for `useRecall`', 'Add a test for `useRecall`'],
+    ['"Login" and "Logout"', '"Login" and "Logout"']
   ])('reads the prompt in %j', (answer, prompt) => {
     expect(suggestionFromAnswer(answer)).toBe(prompt);
   });

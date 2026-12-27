@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { t } from '~/i18n/i18n';
 import { useAgentListActions } from '~/state/agent-list/agent-list.context';
 
-/** The model that names the threads on a harness, with the small one marked, as that is enough for it. */
+/** The model of the companion of the threads on a harness, with the small one marked, as that is enough for it. */
 export function CompanionModelField({ harness: { id: harness, companionModel } }: { readonly harness: Harnesses['harnesses'][number] }) {
   const { changeHarness } = useAgentListActions();
   const id = useId();

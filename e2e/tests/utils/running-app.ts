@@ -13,6 +13,9 @@ const INHERITED = ['PATH', 'USER', 'SHELL', 'TMPDIR', 'LANG'];
 
 const START_MS = 15_000;
 
+/** How often the files are read before one that goes meanwhile fails the test. */
+const MAX_SCANS = 10;
+
 async function freePort(): Promise<number> {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -135,9 +138,18 @@ export class RunningApp {
 
   /** The files of all the app keeps that have the text in them, whatever else they hold. */
   filesWith(text: string): string[] {
-    // Not with `globSync`, whose `**` passes over the folders that begin with a dot.
-    const files = readdirSync(this.#folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-    return files.map(({ parentPath, name }) => path.join(parentPath, name)).filter((file) => readFileSync(file).includes(text));
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        // Not with `globSync`, whose `**` passes over the folders that begin with a dot.
+        const files = readdirSync(this.#folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+        return files.map(({ parentPath, name }) => path.join(parentPath, name)).filter((file) => readFileSync(file).includes(text));
+      } catch (err) {
+        // An agent replaces a file of its own by renaming another to it: what was in that one is where it went, so all are read again.
+        if (!(err instanceof Error && 'code' in err && err.code === 'ENOENT') || attempt === MAX_SCANS) {
+          throw err;
+        }
+      }
+    }
   }
 
   /** The command line of each process the server has started, with its environment too when asked. */

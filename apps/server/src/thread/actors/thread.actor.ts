@@ -525,10 +525,10 @@ export function createThreadMachine({
             { actions: 'checkIdle' }
           ],
           agent_replaced: { actions: ['stopHarness', 'forgetHarness'] },
-          // Its session knows what was taken out: it ends, and the next one goes back to before that.
           // Only here: one that comes once the next turn has begun is void.
           prompt_found: { actions: { type: 'saveSuggestion', params: ({ event }) => event } },
-          // The companion may be naming the thread by a message that is gone.
+          // Its session knows what was taken out: it ends, and the next one goes back to before that. The companion may be naming the
+          // thread by a message that is gone.
           thread_rewound: { actions: ['stopHarness', 'forgetHarness', 'stopCompanion', 'forgetCompanion', 'notifyRewound'] },
           turn_started: { target: 'running' },
           text_delta: { target: 'running', actions: 'raiseAgain' },

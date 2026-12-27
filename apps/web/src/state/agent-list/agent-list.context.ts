@@ -17,7 +17,7 @@ export interface AgentListActions {
   readonly change: (agentId: string, changes: AgentChanges) => Promise<ActionResult<Agent>>;
   /** Picks what threads run on unless something else is picked: the harness of new ones, or a model of a harness. */
   readonly changeHarness: (harnessId: HarnessId, changes: HarnessChanges) => Promise<ActionResult>;
-  /** Turns what names the threads on or off. */
+  /** Turns the companion of the threads on or off. */
   readonly changeCompanion: (changes: CompanionChanges) => Promise<ActionResult>;
   /** Has the server try the login of each harness again. */
   readonly checkHarnesses: () => Promise<ActionResult>;
