@@ -52,6 +52,7 @@ Claude can have subagents do a part of its work, with the same tools and limits 
 
 - A thread's agent goes on when you close the page. Its process ends after 30 minutes without a turn, and the next message starts it again where it left off.
 - A command left running in the background keeps that process up, for at most 4 hours after the last turn. Then it ends with it. It also ends when you change the model or the effort, update the skills, rewind the thread, or change which MCP servers the agent has.
+- Codex cannot leave a command running that it detaches, as with `nohup … &`: its sandbox ends it at once. It is told so when a thread begins, so in a thread from before that, ask it to keep the command in its own session.
 - When the server stops during a turn, the turn ends as interrupted. What the agent had written by then is kept.
 - A subagent of Codex that goes on after the turn ends with the agent's process too. The thread does not show that one is at work.
 - Cortex keeps what the agent gave each tool and whether it failed, not what the tool answered.

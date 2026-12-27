@@ -36,6 +36,13 @@ describe('codex-options', () => {
     expect(optionsOf({}).config).not.toHaveProperty('mcp_servers');
   });
 
+  it('tells Codex after the agent’s instructions how to leave a command running, which its sandbox ends when it is detached', () => {
+    const { developerInstructions } = optionsOf({});
+
+    expect(developerInstructions).toMatch(/^Be brief\.\n\nTo leave a command running/);
+    expect(developerInstructions).toContain('Do not detach a command');
+  });
+
   it('gives Codex no folder of skills for an agent without any', () => {
     expect(optionsOf({})).not.toHaveProperty('skillRoots');
     expect(optionsOf({}, '/app/skills/a/cortex')).not.toHaveProperty('skillRoots');
@@ -49,7 +56,7 @@ describe('codex-options', () => {
     const { skillRoots, developerInstructions } = optionsOf({ skills }, '/app/skills/a/cortex');
 
     expect(skillRoots).toEqual(['/app/skills/a/cortex/skills']);
-    expect(developerInstructions).toBe('Be brief.');
+    expect(developerInstructions).toBe(optionsOf({}).developerInstructions);
   });
 
   it('gives Codex the folder of the skills by where it really is, when a link leads there', () => {
