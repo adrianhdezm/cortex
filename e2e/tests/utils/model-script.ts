@@ -53,14 +53,19 @@ function toolFor(last: string): Answer | undefined {
   return server === undefined || tool === undefined ? undefined : { type: 'call', server, tool, input };
 }
 
-/** Whether this is what the companion of a thread asks, for a title: it gives the first message in tags. */
-export function isTitleQuestion(text: string): boolean {
-  return text.startsWith('<first-message>');
+/** Whether this is what the companion of a thread asks, for a title or for what to say next: it gives what was said in tags. */
+export function isCompanionQuestion(text: string): boolean {
+  return text.startsWith('<first-message>') || text.startsWith('<user-message>');
 }
 
-/** The title for a first message that says `call this thread <title>`; for any other, an answer with no title in it. */
-function titleFor(question: string): string {
-  return /call this thread (.+)/.exec(question)?.[1] ?? '.';
+/**
+ * The title for a first message that says `call this thread <title>`, and the prompt to go on with for one that says
+ * `then suggest <prompt>`; for any other, an answer with neither in it.
+ */
+function companionAnswer(question: string): string {
+  const isTitle = question.startsWith('<first-message>');
+  const pattern = isTitle ? /call this thread (.+)/ : /then suggest (.+)/;
+  return pattern.exec(question)?.[1] ?? (isTitle ? '.' : 'NONE');
 }
 
 /**
@@ -73,13 +78,13 @@ function titleFor(question: string): string {
  * `which effort` with the effort it was asked for, or `none`, one that says `which skills` with the names of the skills it was told
  * of, or `none`, one that says `which call` with the names of the skills it was given to follow, and one that says `which servers`
  * with those of the MCP servers it was offered.
- * What a thread's companion asks is answered with the title its first message says, if any.
+ * What a thread's companion asks is answered with the title or the prompt that the message says, if any.
  * `given` is what the tool gave that the last message had it use, once it did.
  */
 export function answerTo(messages: readonly string[], given: string | undefined, asked: Asked): Answer {
   const last = messages.at(-1) ?? '';
-  if (isTitleQuestion(last)) {
-    return { type: 'text', pieces: [titleFor(last)], pauseMs: 0 };
+  if (isCompanionQuestion(last)) {
+    return { type: 'text', pieces: [companionAnswer(last)], pauseMs: 0 };
   }
   const tool = given === undefined ? toolFor(last) : undefined;
   if (tool !== undefined) {

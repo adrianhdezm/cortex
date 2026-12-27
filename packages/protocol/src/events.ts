@@ -24,6 +24,8 @@ import { seqSchema, threadTurnSchema } from './turn.ts';
  * In a turn, `agent_trouble` says what holds the agent up, as a connection it has lost: it goes on once it can, and the turn has not
  * ended. What comes next from the agent says that it is over.
  *
+ * Between turns, `prompt_suggested` has what the user may want to say next. It is only offered, and counts until the next turn.
+ *
  * Those are of the thread the client follows. `threads_changed` goes to every client, when a thread is created or deleted or its status
  * changes: the list of threads is to be read again. `agents_changed` does the same for the agents, when one is created, changed or
  * deleted, `harnesses_changed` for the harnesses, when the login of one starts to work or no longer does, or another default is picked, `skills_changed` for the skills, `projects_changed` for the projects, `mcp_servers_changed` for the MCP servers and
@@ -46,7 +48,9 @@ export const serverEventSchema = z.discriminatedUnion('type', [
     /** What the agent has written so far of a reply it is still writing. */
     partialReply: z.string().nullable(),
     /** Messages that wait for the agent's turn to end, in order: with none under way, for the user to go on. */
-    queuedMessages: z.array(queuedMessageSchema)
+    queuedMessages: z.array(queuedMessageSchema),
+    /** What the user may want to say next, for as long as the turn it follows is the last. */
+    suggestedPrompt: z.string().nullable()
   }),
   z.object({ type: z.literal('message_queued'), threadId: z.uuid(), ...sentMessageSchema.shape }),
   /** The messages that wait, in order, once one of them left the queue unsaid or was put before the others. */
@@ -72,6 +76,8 @@ export const serverEventSchema = z.discriminatedUnion('type', [
     threadId: z.uuid(),
     ...threadTurnSchema.shape
   }),
+  /** What the user may want to say next, a moment after a turn has ended. The next turn makes it void. */
+  z.object({ type: z.literal('prompt_suggested'), threadId: z.uuid(), prompt: z.string() }),
   z.object({ type: z.literal('threads_changed') }),
   z.object({ type: z.literal('agents_changed') }),
   z.object({ type: z.literal('harnesses_changed') }),

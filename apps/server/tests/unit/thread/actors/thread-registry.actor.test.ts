@@ -24,13 +24,13 @@ describe('thread-registry.actor', () => {
     const { agents, harnesses } = fakeHarnesses(daos.db);
     const workspace = fakeWorkspace();
     const services = startThreadServices(daos, { harnessService: harnesses, workspaceService: workspace });
-    const { threads, titleService: titles, worktreeService: worktrees, fileService: files } = services;
+    const { threads, titleService: titles, suggestionService: suggestions, worktreeService: worktrees, fileService: files } = services;
     /** What the clients were told. */
     const told: ServerEvent[] = [];
     const notify = (_connectionId: string, event: ServerEvent) => {
       told.push(event);
     };
-    const threadMachine = createThreadMachine({ threads, titles, harnesses, workspace, worktrees, files, notify });
+    const threadMachine = createThreadMachine({ threads, titles, suggestions, harnesses, workspace, worktrees, files, notify });
     const registry = createActor(createRegistryMachine({ threadMachine, notify })).start();
     /** How many threads have an actor now. */
     const liveCount = () => Object.keys(registry.getSnapshot().context.threads).length;

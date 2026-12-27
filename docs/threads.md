@@ -11,7 +11,7 @@ A thread is a conversation with one agent, which works in a folder of its own, `
 
 ## Names
 
-A thread is named by the start of its first message, and a moment later its **companion** gives it a short name of what that message is about. The companion is a model of its own beside the agent: it reads the first message, or its first 4000 characters, and nothing else, has no tools that run or change anything, and never talks to the agent.
+A thread is named by the start of its first message, and a moment later its **companion** gives it a short name of what that message is about. The companion is a model of its own beside the agent: for a name it reads the first message, or its first 4000 characters, and nothing else. It has no tools that run or change anything, and never talks to the agent.
 
 - A name you give a thread stays: the companion does not change it.
 - If no model answers, the thread keeps the start of its message as its name, and the companion tries again with your next message.
@@ -19,6 +19,17 @@ A thread is named by the start of its first message, and a moment later its **co
 - While it is on, you pick its model there for Claude and for Codex. It starts with a small one. If yours is not available with your login, the model of the thread's agent does it instead.
 
 Each name costs one request to the model, which is not in the tokens the thread shows.
+
+## Suggested prompts
+
+When a turn is done and no message waits, the companion suggests what you may say next, such as a step the agent said is left. It reads your last message and the end of the agent's reply, and writes in your language.
+
+- It is in the empty message box, in grey. **Tab** puts it in, or **Use** on a touch screen, and you change or send it there. It is never sent by itself.
+- Often there is none. The companion suggests nothing when nothing obvious follows, and it is not asked after a turn that was stopped or failed.
+- A suggestion is gone with your next message, and when you go back to an earlier one.
+- The switch for the companion turns suggestions off too.
+
+This costs one more small request to the companion's model after each finished turn, which is not in the tokens the thread shows either.
 
 ## Files
 

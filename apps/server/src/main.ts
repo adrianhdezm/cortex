@@ -38,6 +38,7 @@ import { RepositoryService } from './project/repository.service.ts';
 import { SkillController } from './skill/skill.controller.ts';
 import { SkillService } from './skill/skill.service.ts';
 import { GitToolsController } from './thread/git-tools.controller.ts';
+import { PromptSuggestionService } from './thread/prompt-suggestion.service.ts';
 import { PullRequestService } from './thread/pull-request.service.ts';
 import { SetupService } from './thread/setup.service.ts';
 import { ThreadFileController } from './thread/thread-file.controller.ts';
@@ -154,7 +155,7 @@ const threadService = new ThreadService({
   workspaceService,
   worktreeService,
   fileService: threadFileService,
-  titleService: threadTitleService,
+  companionServices: { titles: threadTitleService, suggestions: new PromptSuggestionService(db, harnessService) },
   notify: (connectionId, event) => {
     connections.notify(connectionId, event);
   }

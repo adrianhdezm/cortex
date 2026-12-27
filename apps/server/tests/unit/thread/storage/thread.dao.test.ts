@@ -23,6 +23,7 @@ describe('thread.dao', () => {
       title: 'Plans',
       projectId: null,
       titleSource: 'user',
+      suggestedPrompt: null,
       agentId: BUILT_IN_AGENT_ID.claude,
       agentName: 'Claude',
       harness: 'claude',

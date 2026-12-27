@@ -35,6 +35,23 @@ test.describe('threads', () => {
       await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
     });
 
+    test(`suggests what to say to ${agent} next, also after a reload, and sends it only when asked to`, async ({ page }) => {
+      const box = page.getByRole('textbox', { name: 'Message' });
+      await startThread(page, agent);
+      await say(page, 'Fix the login, then suggest Add a test');
+      await expect(box).toHaveAttribute('placeholder', /^Add a test/);
+      await page.reload();
+      await expect(box).toHaveAttribute('placeholder', /^Add a test/);
+
+      await box.press('Tab');
+      await expect(box).toHaveValue('Add a test');
+      await expect(main(page)).not.toContainText('Answer 2');
+      await box.press('Enter');
+
+      await expect(main(page)).toContainText('Answer 2: Add a test');
+      await expect(box).not.toHaveAttribute('placeholder', /^Add a test/);
+    });
+
     test(`has ${agent} answer messages that waited one by one, in order, also after a reload`, async ({ page }) => {
       await startThread(page, agent);
       await say(page, 'run: sleep 3');

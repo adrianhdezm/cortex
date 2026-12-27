@@ -373,10 +373,10 @@ export const es: Messages = {
       'Para {{name}} y cualquier agente sin modelo propio. Los hilos abiertos lo usan desde su próximo mensaje, salvo que hayas elegido un modelo en ellos.',
     companion: 'Asistente de hilos',
     companionHint:
-      'Pone a cada hilo un nombre corto tras su primer mensaje, con un modelo pequeño aparte. Los nombres que pones tú no cambian.',
+      'Pone a cada hilo un nombre corto y sugiere tu próximo mensaje, con un modelo pequeño aparte. Los nombres que pones tú no cambian.',
     companionModel: 'Modelo del asistente de {{name}}',
     companionModelHint:
-      'Pone nombre a los hilos con {{name}}. Basta con un modelo pequeño. Si no está disponible, lo hace el modelo del agente.',
+      'Pone nombre a los hilos con {{name}} y sugiere tu próximo mensaje. Basta con un modelo pequeño. Si no está disponible, lo hace el modelo del agente.',
     recommended: 'Recomendado',
     saveError: 'No se pudo guardar el ajuste'
   },
@@ -640,6 +640,9 @@ export const es: Messages = {
     all: 'Mensajes',
     send: 'Enviar',
     placeholder: 'Escribe un mensaje...',
+    suggestion: '{{prompt}}  (Tab)',
+    useSuggestion: 'Usar',
+    useSuggestionLabel: 'Usar sugerencia: {{prompt}}',
     placeholderWithSkills: 'Escribe un mensaje, o / para usar una habilidad...',
     connecting: 'Conectando...',
     you: 'Tú:',

@@ -34,7 +34,8 @@ describe('open-thread, its model and effort', () => {
     toolCalls: [],
     isWorking: false,
     partialReply: null,
-    queuedMessages: []
+    queuedMessages: [],
+    suggestedPrompt: null
   });
   const turn = {
     outcome: 'completed',

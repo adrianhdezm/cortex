@@ -13,6 +13,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupText } from '~
 import { useFileDrop } from '~/hooks/use-file-drop';
 import { useMessageDraft } from '~/hooks/use-message-draft';
 import { useMissingHarness } from '~/hooks/use-missing-harness';
+import { useSuggestedPrompt } from '~/hooks/use-suggested-prompt';
 import { t } from '~/i18n/i18n';
 import { useOpenThread, useOpenThreadActions } from '~/state/open-thread/open-thread.context';
 
@@ -72,6 +73,32 @@ function ComposerButtons({ hasDraft, canSend }: ComposerButtonsProps) {
         {isStop ? <SquareIcon className="size-3 fill-current" /> : <ArrowUpIcon />}
       </InputGroupButton>
     </div>
+  );
+}
+
+interface UseSuggestionButtonProps {
+  readonly suggestion: string;
+  readonly onUse: (text: string) => void;
+}
+
+/** Puts what is suggested in the box, as Tab does there, on a touch screen, whose keyboard has no Tab. It sends nothing. */
+function UseSuggestionButton({ suggestion, onUse }: UseSuggestionButtonProps) {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>): void => {
+    // The button goes as the box is filled, and what is in it is there to be changed.
+    event.currentTarget.form?.querySelector('textarea')?.focus();
+    onUse(suggestion);
+  };
+
+  return (
+    <InputGroupButton
+      size="sm"
+      variant="outline"
+      aria-label={t('messages.useSuggestionLabel', { prompt: suggestion })}
+      onClick={handleClick}
+      className="hidden self-end rounded-full pointer-coarse:inline-flex"
+    >
+      {t('messages.useSuggestion')}
+    </InputGroupButton>
   );
 }
 
@@ -148,6 +175,9 @@ export function MessageComposer({ threadId }: { readonly threadId: string }) {
   const isOverLimit = isTooLong || hasTooManyFiles;
   const canReach = isConnected && status !== 'opening';
   const missing = useMissingHarness();
+  const suggested = useSuggestedPrompt();
+  // Only for a box with nothing at all in it, which is where it shows and what it would replace.
+  const suggestion = draft === '' && isEmpty && editedMessage === null ? suggested : null;
   const canSend = canReach && isReady && missing === null;
 
   const handleSubmit = (event: SubmitEvent): void => {
@@ -181,6 +211,7 @@ export function MessageComposer({ threadId }: { readonly threadId: string }) {
         <MessageInput
           value={draft}
           onChange={edit}
+          suggestion={suggestion}
           isRecalled={isRecalled}
           onRecall={recall}
           isInvalid={isTooLong}
@@ -201,6 +232,7 @@ export function MessageComposer({ threadId }: { readonly threadId: string }) {
             </div>
             {isOverLimit && <LimitNote id={limitId} isTooLong={isTooLong} />}
           </div>
+          {suggestion !== null && <UseSuggestionButton suggestion={suggestion} onUse={edit} />}
           <ComposerButtons hasDraft={!isEmpty} canSend={canSend} />
         </InputGroupAddon>
       </InputGroup>

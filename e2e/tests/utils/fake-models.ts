@@ -3,7 +3,7 @@ import { type IncomingMessage, type ServerResponse, createServer } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { type Answer, type Asked, answerTo, isTitleQuestion } from './model-script.ts';
+import { type Answer, type Asked, answerTo, isCompanionQuestion } from './model-script.ts';
 
 /** The parts of a request to Anthropic's Messages API that are read here. */
 interface ClaudeRequest {
@@ -180,7 +180,7 @@ function codexSteps({ input }: CodexRequest): Step[] {
       return [{ type: 'ran', output: JSON.stringify(output) }];
     }
     const text = content.map((part) => part.text ?? '').join('');
-    return type === 'message' && role === 'user' && (!text.startsWith('<') || isTitleQuestion(text)) ? [{ type: 'said', text }] : [];
+    return type === 'message' && role === 'user' && (!text.startsWith('<') || isCompanionQuestion(text)) ? [{ type: 'said', text }] : [];
   });
 }
 

@@ -118,7 +118,8 @@ describe('open-thread', () => {
       toolCalls: [],
       isWorking: true,
       partialReply: 'Hel',
-      queuedMessages: [{ content: 'And?', files: [], commandId: sendOf('And?'), isNext: false }]
+      queuedMessages: [{ content: 'And?', files: [], commandId: sendOf('And?'), isNext: false }],
+      suggestedPrompt: null
     });
 
     expect(state).toEqual({
@@ -202,7 +203,8 @@ describe('open-thread', () => {
         toolCalls: [],
         isWorking: false,
         partialReply: null,
-        queuedMessages: []
+        queuedMessages: [],
+        suggestedPrompt: null
       }
     );
 
@@ -227,7 +229,8 @@ describe('open-thread', () => {
       toolCalls: [],
       isWorking: true,
       partialReply: 'On',
-      queuedMessages: []
+      queuedMessages: [],
+      suggestedPrompt: null
     });
 
     // Assert
@@ -263,7 +266,8 @@ describe('open-thread', () => {
       ],
       isWorking: true,
       partialReply: null,
-      queuedMessages: []
+      queuedMessages: [],
+      suggestedPrompt: null
     });
 
     // Assert
@@ -456,7 +460,8 @@ describe('open-thread', () => {
         toolCalls: [],
         isWorking: true,
         partialReply: null,
-        queuedMessages: []
+        queuedMessages: [],
+        suggestedPrompt: null
       },
       { type: 'command_rejected', threadId: 'a', commandId: sendOf('hi'), reason: 'Gone' }
     );
@@ -480,6 +485,14 @@ describe('open-thread', () => {
     ]
   ])('stops working after %s, with the reason if there is one', (_case, event, error) => {
     expect(receive({ ...open, status: 'working' }, event)).toMatchObject({ status: 'idle', error });
+  });
+
+  it('holds what is suggested to say next, until the next turn', () => {
+    const suggested = receive(open, turnEnded('completed'), { type: 'prompt_suggested', threadId: 'a', prompt: 'Add a test' });
+
+    expect(suggested.suggestedPrompt).toBe('Add a test');
+    expect(openThreadReducer(suggested, sending('hi')).suggestedPrompt).toBeNull();
+    expect(receive(suggested, { type: 'turn_started', threadId: 'a' }).suggestedPrompt).toBeNull();
   });
 
   it('groups the tool calls between two messages, in order', () => {

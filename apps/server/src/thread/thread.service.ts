@@ -26,6 +26,7 @@ import { ConflictError } from '../platform/errors/conflict.error.ts';
 import { NotFoundError } from '../platform/errors/not-found.error.ts';
 import type { ProjectService } from '../project/project.service.ts';
 import type { SkillService } from '../skill/skill.service.ts';
+import type { CompanionServices } from './actors/companion.context.ts';
 import { type ThreadRegistry, createRegistryMachine } from './actors/thread-registry.actor.ts';
 import { createThreadMachine } from './actors/thread.actor.ts';
 import { endInterruptedTurns } from './helpers/interrupted-turns.helper.ts';
@@ -43,7 +44,6 @@ import type { ThreadSkillModel, ThreadSkillSummary } from './storage/thread-skil
 import { toThread, toThreadAgentInput, toTurnModel } from './storage/thread.mapper.ts';
 import type { ThreadAgentInput, ThreadModel } from './storage/thread.schema.ts';
 import type { ThreadFileService } from './thread-file.service.ts';
-import type { ThreadTitleService } from './thread-title.service.ts';
 import { GIT_TOOLS } from './thread.constants.ts';
 import type { Workspace } from './workspace.service.ts';
 import type { WorktreeService } from './worktree.service.ts';
@@ -59,7 +59,7 @@ export interface ThreadServiceOptions {
   readonly workspaceService: Workspace;
   readonly worktreeService: WorktreeService;
   readonly fileService: ThreadFileService;
-  readonly titleService: ThreadTitleService;
+  readonly companionServices: CompanionServices;
   /** Tells one client what happens in a thread it follows, by the id of its connection. How it reaches the client is not the threads' to know. */
   readonly notify: (connectionId: string, event: ServerEvent) => void;
 }
@@ -86,7 +86,7 @@ export class ThreadService {
   readonly #harnessService: HarnessService;
   readonly #worktreeService: WorktreeService;
   readonly #fileService: ThreadFileService;
-  readonly #titleService: ThreadTitleService;
+  readonly #titleService: CompanionServices['titles'];
   /** The live threads. */
   readonly #registry: ThreadRegistry;
 
@@ -101,7 +101,7 @@ export class ThreadService {
       workspaceService,
       worktreeService,
       fileService,
-      titleService,
+      companionServices,
       notify
     } = options;
     this.#daos = createThreadDaos(db);
@@ -112,11 +112,11 @@ export class ThreadService {
     this.#harnessService = harnessService;
     this.#worktreeService = worktreeService;
     this.#fileService = fileService;
-    this.#titleService = titleService;
+    this.#titleService = companionServices.titles;
     // The machines save through this service, which they call only once the registry has started.
     const threadMachine = createThreadMachine({
       threads: this,
-      titles: titleService,
+      ...companionServices,
       harnesses: harnessService,
       workspace: workspaceService,
       worktrees: worktreeService,
@@ -440,9 +440,9 @@ export class ThreadService {
     return this.#keepMessage({ threadId, role: 'user', content, commandId, model, effort, sessionBefore: before?.data ?? null });
   }
 
-  /** Marks the turn under way, so that one the server is stopped in is known for one when it starts again. */
+  /** Marks the turn under way, so that one the server is stopped in is known for one when it starts again. What was suggested before is void. */
   startTurn(threadId: string): Event<'turn_started'> {
-    this.#daos.threadDao.update({ id: threadId, activeTurnStartedAt: new Date() });
+    this.#daos.threadDao.update({ id: threadId, activeTurnStartedAt: new Date(), suggestedPrompt: null });
     return { type: 'turn_started', threadId };
   }
 

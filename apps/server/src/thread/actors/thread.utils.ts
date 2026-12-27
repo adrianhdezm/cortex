@@ -53,7 +53,7 @@ export function isForgotten(threads: ThreadService, { harness, threadId }: Threa
 
 /**
  * The thread as a client that comes is told it: the messages, turns and tool calls so far, whether its agent works, the reply so
- * far and the messages that wait.
+ * far, the messages that wait and what the companion suggests.
  */
 export function snapshotOf(threads: ThreadService, { threadId, partialReply, queue }: ThreadContext, isWorking: boolean): ServerEvent {
   const history = threads.history(threadId);
@@ -63,7 +63,8 @@ export function snapshotOf(threads: ThreadService, { threadId, partialReply, que
     ...history,
     isWorking,
     partialReply: partialReply.trim() === '' ? null : partialReply,
-    queuedMessages: [...queue]
+    queuedMessages: [...queue],
+    suggestedPrompt: threads.find(threadId)?.suggestedPrompt ?? null
   };
 }
 

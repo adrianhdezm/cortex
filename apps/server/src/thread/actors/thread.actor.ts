@@ -11,12 +11,12 @@ import { toAgentProfile } from '../helpers/agent-profile.helper.ts';
 import { failedTurn } from '../helpers/failed-turn.helper.ts';
 import { toThreadAgent } from '../storage/thread.mapper.ts';
 import type { ThreadFileService } from '../thread-file.service.ts';
-import type { ThreadTitleService } from '../thread-title.service.ts';
 import { INTERRUPT_TIMEOUT_MS, MAX_CHILD_CRASHES, RESET_MESSAGE, STOP_FAILED_MESSAGE, STOP_TIMEOUT_MESSAGE } from '../thread.constants.ts';
 import type { ThreadService } from '../thread.service.ts';
 import type { Workspace } from '../workspace.service.ts';
 import type { WorktreeService } from '../worktree.service.ts';
 import { createCompanionMachine } from './companion.actor.ts';
+import type { CompanionServices } from './companion.context.ts';
 import type { ThreadContext, ThreadEvent, ThreadInput, ThreadTag } from './thread.context.ts';
 import {
   checkoutFailure,
@@ -63,9 +63,8 @@ type TurnEnded = Extract<HarnessEvent, { type: 'turn_ended' }>;
 type SessionResumable = Extract<HarnessEvent, { type: 'session_resumable' }>;
 
 /** What a thread machine is given when it is made. */
-export interface ThreadMachineOptions {
+export interface ThreadMachineOptions extends CompanionServices {
   readonly threads: ThreadService;
-  readonly titles: ThreadTitleService;
   readonly harnesses: HarnessService;
   readonly workspace: Workspace;
   readonly worktrees: WorktreeService;
@@ -77,16 +76,25 @@ export interface ThreadMachineOptions {
 /**
  * One thread while the server runs it: `idle` between turns, `running` while its agent is on one, `done` once it has nothing left to
  * do, and `closed` once it is deleted or the server stops. It starts a harness with the first message and keeps it until the harness
- * stops itself, its agent is replaced or the thread closes. It reads and saves only through `ThreadService`, and its title through `ThreadTitleService`, has its repositories of `WorktreeService` and the files of the messages of `ThreadFileService`, and tells the clients
+ * stops itself, its agent is replaced or the thread closes. It reads and saves only through `ThreadService`, its title through `ThreadTitleService` and what the user may say next through `PromptSuggestionService`, has its repositories of `WorktreeService` and the files of the messages of `ThreadFileService`, and tells the clients
  * that follow it each event that comes back.
  */
-export function createThreadMachine({ threads, titles, harnesses, workspace, worktrees, files, notify }: ThreadMachineOptions) {
+export function createThreadMachine({
+  threads,
+  titles,
+  suggestions,
+  harnesses,
+  workspace,
+  worktrees,
+  files,
+  notify
+}: ThreadMachineOptions) {
   return setup({
     types: machineTypes<{ input: ThreadInput; context: ThreadContext; events: ThreadEvent; tags: ThreadTag }>(),
     actors: {
       harness: harnesses.machine,
       checkout: checkoutFor(threads, worktrees),
-      companion: createCompanionMachine({ titles, harnesses })
+      companion: createCompanionMachine({ titles, suggestions, harnesses })
     },
     guards: {
       /** Before the agent starts, and only for a message: a turn the agent began itself has all it needs. */
@@ -385,7 +393,7 @@ export function createThreadMachine({ threads, titles, harnesses, workspace, wor
       failHarness: raise({ type: 'harness_failed', message: AGENT_STOPPED_MESSAGE }),
 
       // What the thread asks of its companion, which it can always do without.
-      /** With the first turn that finds the thread named by the start of its first message alone. */
+      /** With the first turn, for as long as it is on. */
       startCompanion: enqueueActions(({ context, enqueue }) => {
         const { companion, companionCrashes, threadId } = context;
         if (!harnesses.isCompanionOn) {
@@ -394,7 +402,7 @@ export function createThreadMachine({ threads, titles, harnesses, workspace, wor
           enqueue.assign({ companion: undefined });
           return;
         }
-        if (!companion && companionCrashes < MAX_CHILD_CRASHES && titles.question(threadId) !== null) {
+        if (!companion && companionCrashes < MAX_CHILD_CRASHES) {
           enqueue.assign({ companion: ({ spawn, self }) => spawn('companion', { id: 'companion', input: { threadId, parent: self } }) });
         }
       }),
@@ -403,6 +411,23 @@ export function createThreadMachine({ threads, titles, harnesses, workspace, wor
           enqueue.sendTo(context.companion, { type: 'name' });
         }
       }),
+      /** After a turn that went well: one that was stopped or failed says nothing of what comes next. */
+      askSuggestion: enqueueActions(({ context, enqueue }, { turn }: TurnEnded) => {
+        if (context.companion && turn.outcome === 'completed' && harnesses.isCompanionOn) {
+          enqueue.sendTo(context.companion, { type: 'suggest' });
+        }
+      }),
+      forgetSuggestion: enqueueActions(({ context, enqueue }) => {
+        if (context.companion) {
+          enqueue.sendTo(context.companion, { type: 'forget_suggestion' });
+        }
+      }),
+      saveSuggestion: ({ context }, { answer }: Answered) => {
+        const event = harnesses.isCompanionOn ? suggestions.keep(context.threadId, answer) : null;
+        if (event !== null) {
+          notifySubscribers(notify, context, event);
+        }
+      },
       saveTitle: enqueueActions(({ context: { threadId, parent }, enqueue }, { answer }: Answered) => {
         // It may have been turned off since it asked.
         if (harnesses.isCompanionOn && titles.improve(threadId, answer)) {
@@ -501,6 +526,8 @@ export function createThreadMachine({ threads, titles, harnesses, workspace, wor
           ],
           agent_replaced: { actions: ['stopHarness', 'forgetHarness'] },
           // Its session knows what was taken out: it ends, and the next one goes back to before that.
+          // Only here: one that comes once the next turn has begun is void.
+          prompt_found: { actions: { type: 'saveSuggestion', params: ({ event }) => event } },
           // The companion may be naming the thread by a message that is gone.
           thread_rewound: { actions: ['stopHarness', 'forgetHarness', 'stopCompanion', 'forgetCompanion', 'notifyRewound'] },
           turn_started: { target: 'running' },
@@ -541,7 +568,7 @@ export function createThreadMachine({ threads, titles, harnesses, workspace, wor
       // While the agent is on a turn: what it says is saved and told, and a message waits for the next turn, unless it is asked to go now.
       running: {
         tags: ['working'],
-        entry: ['forgetTools', 'saveTurnStarted', 'sendStatusChanged', 'startCompanion', 'sendName'],
+        entry: ['forgetTools', 'saveTurnStarted', 'sendStatusChanged', 'startCompanion', 'sendName', 'forgetSuggestion'],
         initial: 'starting',
         on: {
           send: {
@@ -601,7 +628,8 @@ export function createThreadMachine({ threads, titles, harnesses, workspace, wor
                 'leaveReplacedAgent',
                 'clearReply',
                 { type: 'saveTurnResult', params: ({ event }) => event },
-                'sendStatusChanged'
+                'sendStatusChanged',
+                { type: 'askSuggestion', params: ({ event }) => event }
               ]
             }
           ],

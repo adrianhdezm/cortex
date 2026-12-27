@@ -9,6 +9,12 @@ import { toTurnModel } from './storage/thread.mapper.ts';
 import type { ThreadModel } from './storage/thread.schema.ts';
 import { TITLE_INSTRUCTIONS } from './thread.constants.ts';
 
+/** Something a companion has a model do for a thread: what is asked, and on which harness. */
+export interface CompanionTask {
+  readonly harness: HarnessId;
+  readonly question: CompanionQuestion;
+}
+
 /**
  * The titles threads get by themselves: the start of the first message, then the companion's in its place. One the user gave, which
  * `ThreadService` saves, it leaves alone.
@@ -33,7 +39,7 @@ export class ThreadTitleService {
    * What a model is asked for a better title than the start of the first message. `null` for a thread that has another by now, and for
    * one whose first message is only files.
    */
-  question(threadId: string): { readonly harness: HarnessId; readonly question: CompanionQuestion } | null {
+  question(threadId: string): CompanionTask | null {
     const thread = this.#find(threadId);
     if (thread?.titleSource !== 'message') {
       return null;

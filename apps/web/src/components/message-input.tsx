@@ -4,6 +4,7 @@ import type { ThreadSkill } from '@cortex/protocol';
 
 import { SkillMenu } from '~/components/skill-menu';
 import { InputGroupTextarea } from '~/components/ui/input-group';
+import { useMediaQuery } from '~/hooks/use-media-query';
 import { useRecall } from '~/hooks/use-recall';
 import { useSkillMenu } from '~/hooks/use-skill-menu';
 import { useThreadSkills } from '~/hooks/use-thread-skills';
@@ -13,6 +14,8 @@ import { useOpenThread, useOpenThreadActions } from '~/state/open-thread/open-th
 interface MessageInputProps {
   readonly value: string;
   readonly onChange: (text: string) => void;
+  /** What may be said next, for a box that is empty. */
+  readonly suggestion: string | null;
   /** Whether an earlier message is in it, as it was said. */
   readonly isRecalled: boolean;
   /** Puts the message before or after that one in it, of those that were sent. */
@@ -35,9 +38,12 @@ const NO_SKILLS: readonly ThreadSkill[] = [];
  * A `/` that starts a word opens the menu of the thread's skills over the box, which then has the arrows, Enter, Tab and Escape
  * until a skill is picked or the menu is closed: see `useSkillMenu`.
  *
+ * What is suggested to say next is in the empty box in grey, and Tab puts it in to be changed or sent. It takes no other key, so that
+ * typing something else is as it always is.
+ *
  * In an empty box the arrows bring back the messages sent in this thread: see `useRecall`. No menu opens on a skill one of them calls.
  */
-export function MessageInput({ value, onChange, isRecalled, onRecall, isInvalid, describedBy, editedId }: MessageInputProps) {
+export function MessageInput({ value, onChange, suggestion, isRecalled, onRecall, isInvalid, describedBy, editedId }: MessageInputProps) {
   const { status, isConnected, editRequest } = useOpenThread();
   const { stop } = useOpenThreadActions();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -68,12 +74,18 @@ export function MessageInput({ value, onChange, isRecalled, onRecall, isInvalid,
   }, [editedId]);
 
   const ready = skills.length === 0 ? t('messages.placeholder') : t('messages.placeholderWithSkills');
-  const placeholder = isConnected ? ready : t('messages.connecting');
+  const hasTab = useMediaQuery('(pointer: fine)');
+  const offered = suggestion !== null && hasTab ? t('messages.suggestion', { prompt: suggestion }) : suggestion;
+  const placeholder = isConnected ? (offered ?? ready) : t('messages.connecting');
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     // While an input method is composing, Enter picks a word and Escape drops it.
     if (event.nativeEvent.isComposing || isAwaitingMessage || menu.handleKeyDown(event) || recall(event)) {
       return;
+    }
+    if (event.key === 'Tab' && !event.shiftKey && suggestion !== null) {
+      event.preventDefault();
+      onChange(suggestion);
     }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();

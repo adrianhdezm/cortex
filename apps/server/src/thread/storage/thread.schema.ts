@@ -18,6 +18,8 @@ export const thread = sqliteTable('threads', {
   titleSource: text('title_source', { enum: ['none', 'message', 'companion', 'user'] })
     .notNull()
     .default('user'),
+  // What the companion suggests the user says next, after the last turn; null for nothing.
+  suggestedPrompt: text('suggested_prompt'),
   // The project it is in; null for none. That is another domain's, so nothing here holds it to the projects there are: `ThreadService` does.
   projectId: text('project_id'),
   // Its agent, copied as the thread begins: the agent can change, and the thread goes on with this one.
@@ -75,6 +77,7 @@ export const updateThreadInputSchema = createUpdateSchema(thread, { title: z.str
     effort: true,
     instructions: true,
     updatedAt: true,
+    suggestedPrompt: true,
     lastSeenAt: true,
     lastFinishedAt: true,
     hasBegun: true,

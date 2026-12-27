@@ -6,13 +6,13 @@ the rules for writing one.
 
 ## The design in short
 
-| Piece              | Kind        | Is for                                                   | Holds                                   | In                                       |
-| ------------------ | ----------- | -------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
-| `ThreadService`    | plain class | the record, and the only way to a live thread            | the registry                            | `thread/thread.service.ts`               |
-| `RegistryMachine`  | machine     | everything live                                          | a reference to each live thread         | `thread/actors/thread-registry.actor.ts` |
-| `ThreadMachine`    | machine     | one thread while someone has it open or it works         | its queue, its subscribers, its harness | `thread/actors/thread.actor.ts`          |
-| `HarnessMachine`   | machine     | one agent process, Claude or Codex                       | what it was started with                | `harness/actors/harness.actor.ts`        |
-| `CompanionMachine` | machine     | small things beside the agent of one thread: it names it | the id of its thread                    | `thread/actors/companion.actor.ts`       |
+| Piece              | Kind        | Is for                                                                        | Holds                                   | In                                       |
+| ------------------ | ----------- | ----------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| `ThreadService`    | plain class | the record, and the only way to a live thread                                 | the registry                            | `thread/thread.service.ts`               |
+| `RegistryMachine`  | machine     | everything live                                                               | a reference to each live thread         | `thread/actors/thread-registry.actor.ts` |
+| `ThreadMachine`    | machine     | one thread while someone has it open or it works                              | its queue, its subscribers, its harness | `thread/actors/thread.actor.ts`          |
+| `HarnessMachine`   | machine     | one agent process, Claude or Codex                                            | what it was started with                | `harness/actors/harness.actor.ts`        |
+| `CompanionMachine` | machine     | small things beside the agent of one thread: it names it and suggests prompts | the id of its thread                    | `thread/actors/companion.actor.ts`       |
 
 Each machine is one `setup({ … }).createMachine({ … })` in its `.actor.ts`, with its actions and states inline. Its types are in
 `<actor>.context.ts`, and what several of its actions share is in `<actor>.utils.ts`, beside it.
@@ -70,10 +70,16 @@ that state has no transition for it.
 
 ### The companion
 
-A thread starts its companion with the first turn that finds it named by the start of its first message alone, `title_source` being
-`message`, and tells it `name` at the start of each turn. The companion is `idle` or `naming`. In `naming` it invokes an actor that asks
-`ThreadTitleService` for the question and `HarnessService.ask` for the answer, for 30 s at most. It saves nothing: it sends the thread
-`title_found`, and `ThreadTitleService.improve` keeps the title unless the user gave one meanwhile. Without an answer the next turn asks again.
+A thread starts its companion with the first turn, for as long as it is turned on. The companion has two regions that go on by themselves,
+`naming` and `suggesting`, each `idle` or `asking`. In `asking` it invokes an actor that gets the question from a service and the answer
+from `HarnessService.ask`, for 30 s at most. It saves nothing, and only tells the thread what a model answered.
+
+- `naming`: told `name` at the start of each turn, it asks for a title when the thread is named by the start of its first message alone,
+  `title_source` being `message`. `ThreadTitleService.improve` keeps what `title_found` has, unless the user gave a title meanwhile.
+  Without an answer the next turn asks again.
+- `suggesting`: told `suggest` when a turn is `completed` and the thread becomes `idle`, it asks what the user may say next.
+  `PromptSuggestionService.keep` saves what `prompt_found` has, and subscribers get `prompt_suggested`. The next turn sends
+  `forget_suggestion`, which ends the question. The thread takes `prompt_found` in `idle` alone, as one that comes later is void.
 
 The thread can do without it. An error of the companion's, `xstate.error.actor.companion`, has the thread stop and forget it, count that
 and go on, and the next turn may start another, until there were `MAX_CHILD_CRASHES`. Another actor a thread can do without is to be
@@ -126,6 +132,9 @@ it. A fact says what happened and cannot be refused.
 | thread          | harness   | `interrupt`                          | command | nothing                                                               |
 | harness         | thread    | every `HarnessEvent`                 | fact    | as the harness gave it                                                |
 | harness         | thread    | `harness_failed`, `interrupt_failed` | fact    | a message, for the first                                              |
+| thread          | companion | `name`, `suggest`                    | command | nothing                                                               |
+| thread          | companion | `forget_suggestion`                  | command | nothing                                                               |
+| companion       | thread    | `title_found`, `prompt_found`        | fact    | `answer`, as the model gave it                                        |
 | registry        | listeners | `threads_changed`                    | fact    | nothing                                                               |
 
 The commands are the clients': `ThreadGateway` takes them from the socket and calls `ThreadService`, which sends them on. A thread actor
