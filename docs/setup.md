@@ -28,7 +28,7 @@ mkdir -p ~/.cortex/harnesses/codex
 CODEX_HOME="$HOME/.cortex/harnesses/codex" pnpm --filter @cortex/codex-agent exec codex login
 ```
 
-This uses the `codex` that `pnpm install` brought, so Codex need not be installed on the machine. Cortex notices the login within a few seconds. If `.env` sets `CORTEX_HOME`, log in to `harnesses/codex` in that folder instead, and if it sets `CODEX_HOME`, to that one.
+This uses the `codex` that `pnpm install` brought, so Codex need not be installed on the machine. Cortex notices the login within a few seconds. If `.env` sets `CORTEX_HOME`, log in to `harnesses/codex` in that folder instead.
 
 ### Login status
 
@@ -47,22 +47,21 @@ A login is tried when Cortex starts, when one comes or goes, and after a turn th
 
 ## Folders
 
-Everything Cortex keeps is in one folder, `~/.cortex`. `CORTEX_HOME` in `.env` names another; relative paths there start at the repository root. Keep it outside the repository: in it, `pnpm` in a thread takes Cortex for its workspace.
+Everything Cortex keeps is in one folder, `~/.cortex`. `CORTEX_HOME` in `.env` names another, and is the only setting for where things are; relative paths there start at the repository root. Keep it outside the repository: in it, `pnpm` in a thread takes Cortex for its workspace.
 
-| In the folder       | Holds                                                                                                    | To have it elsewhere, set |
-| ------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `cortex.db`         | threads, projects, agents, skills, MCP servers and tokens, in SQLite                                     | `DATABASE_URL`            |
-| `threads/`          | a folder for each thread: `workspace/`, where its agent works, `files/`, what you gave it, and `skills/` | `THREADS_DIR`             |
-| `repositories/`     | repositories cloned from GitHub, unless you choose another folder                                        | `REPOSITORIES_DIR`        |
-| `harnesses/claude/` | Claude's settings and transcripts                                                                        | `CLAUDE_CONFIG_DIR`       |
-| `harnesses/codex/`  | Codex's settings and transcripts, and its login                                                          | `CODEX_HOME`              |
-| `secret.key`        | the key that encrypts your tokens                                                                        |                           |
+| In the folder       | Holds                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `cortex.db`         | threads, projects, agents, skills, MCP servers and tokens, in SQLite                                     |
+| `threads/`          | a folder for each thread: `workspace/`, where its agent works, `files/`, what you gave it, and `skills/` |
+| `repositories/`     | repositories cloned from GitHub, unless you choose another folder                                        |
+| `harnesses/claude/` | Claude's settings and transcripts                                                                        |
+| `harnesses/codex/`  | Codex's settings and transcripts, and its login                                                          |
+| `secret.key`        | the key that encrypts your tokens                                                                        |
 
 - To move the folder, stop Cortex, move it whole and set `CORTEX_HOME`. Threads from before cannot be continued then, as Claude and git know them by their path.
 - **A copy of the whole folder has your tokens and the key that opens them**, so keep it as safe as a password.
 - Claude and Codex have folders of their own here so that the settings, MCP servers and skills of the Claude Code and the Codex you already use stay out of the threads.
-- A thread can only be continued from the `CLAUDE_CONFIG_DIR` or `CODEX_HOME` it was made in. With another `THREADS_DIR`, Claude's threads start over too.
 
-Agents read none of these folders but what is their own thread's. On Linux, do not put them under `/usr`: Codex lets its commands read all of that. `READABLE_DIRS` names more folders for them to read, separated by commas: [Security](security.md#what-agents-can-read) says what they read without it.
+Agents read nothing in it but what is their own thread's. On Linux, do not put it under `/usr`: Codex lets its commands read all of that. `READABLE_DIRS` names other folders for them to read, separated by commas: [Security](security.md#what-agents-can-read) says what they read without it.
 
 The other variables are in [.env.example](../.env.example).

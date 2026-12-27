@@ -22,7 +22,7 @@ export interface Config extends HarnessConfig {
   readonly clones: string;
   /** Where the GitHub CLI keeps its login: a folder of its own, or on macOS the keychain. */
   readonly githubLogins: readonly string[];
-  /** The folder with all that Cortex keeps, but for what `.env` puts elsewhere. */
+  /** The folder with all that Cortex keeps: every other place it has is in it. */
   readonly cortexHome: string;
   /** The key that encrypts the access tokens. */
   readonly keyFile: string;
@@ -38,19 +38,17 @@ export function readConfig(): Config {
     throw new Error('The web client is not built: run pnpm build first');
   }
   const cortexHome = resolveFolder(ROOT, setEnv('CORTEX_HOME') ?? '~/.cortex');
-  /** A folder or file that has a setting of its own, or else its place in `cortexHome`. */
-  const placeFrom = (name: string, place: string) => resolveFolder(ROOT, setEnv(name) ?? path.join(cortexHome, place));
   return {
     root: ROOT,
     port: Number(requireEnv('PORT')),
     webRoot: isProduction ? builtClient : undefined,
-    databaseFile: placeFrom('DATABASE_URL', 'cortex.db'),
+    databaseFile: path.join(cortexHome, 'cortex.db'),
     harnessHome: {
-      claude: placeFrom('CLAUDE_CONFIG_DIR', 'harnesses/claude'),
-      codex: placeFrom('CODEX_HOME', 'harnesses/codex')
+      claude: path.join(cortexHome, 'harnesses/claude'),
+      codex: path.join(cortexHome, 'harnesses/codex')
     },
-    threads: placeFrom('THREADS_DIR', 'threads'),
-    clones: placeFrom('REPOSITORIES_DIR', 'repositories'),
+    threads: path.join(cortexHome, 'threads'),
+    clones: path.join(cortexHome, 'repositories'),
     githubLogins: githubLoginFolders(),
     cortexHome,
     keyFile: path.join(cortexHome, 'secret.key'),

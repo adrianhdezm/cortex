@@ -741,7 +741,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
   its own `PRAGMA foreign_keys=OFF` does nothing. The app is experimental, so old data need not go on working: the migrations can
   be replaced by a single new one instead, and a database from before is then deleted by hand.
 - **All that Cortex keeps is in `CORTEX_HOME`**, `~/.cortex` unless `.env` names another. It is outside the repository, as `pnpm` and `git` look for theirs in the folders above a thread's. What is new there gets its place in
-  `config.ts`. `DATABASE_URL` is the path of the database, for one that is elsewhere; that and every folder in `.env` start at the repository root.
+  `config.ts` and **no setting of its own**: one folder is said in one place. Every folder in `.env` starts at the repository root.
   Agents read nothing in it but what their session is given.
 - **What is kept of a thread shares one order**: a message, the end of a turn and a tool call each take a `seq` from the thread's
   `last_seq`, in the transaction that keeps them, through `ThreadDao.takeSeq`. It orders them among each other, as two can
@@ -771,7 +771,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
   package against its fake `codex app-server`, `@cortex/codex-agent/fake-codex`, which answers as the real one does: check the real one
   before changing it.
 - **The machine's own agent settings stay out of the threads**: each harness has a home of the app's own, `harnesses/claude/` and
-  `harnesses/codex/` in `CORTEX_HOME` unless `.env` names another. Claude loads no setting sources and no connectors, and Codex has connectors and plugins
+  `harnesses/codex/` in `CORTEX_HOME`, whatever `CLAUDE_CONFIG_DIR` and `CODEX_HOME` say. Claude loads no setting sources and no connectors, and Codex has connectors and plugins
   off. Of skills an agent has those it was given and no other, the SDK's own and the machine's included: see Skills, below.
 - **Commands run in a sandbox, without the keys.** Codex's is set in `permissions.ts` of `@cortex/codex-agent`, which a test tries with
   the real Codex: after an update it can ignore a setting without a word. Claude's is set in `harness/adapters/claude/claude-options.ts`, with a

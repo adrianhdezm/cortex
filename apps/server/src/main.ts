@@ -75,13 +75,12 @@ const harnessSettings = {
   ...config,
   // The keys, the login of GitHub, the threads, and the key of the access tokens.
   appFiles: [path.join(config.root, '.env'), ...config.githubLogins, databaseFile, `${databaseFile}-wal`, `${databaseFile}-shm`, keyFile],
-  // All that is kept, and what the threads have wherever it is, of which an agent reads what is its own thread's.
-  threadFolders: [config.cortexHome, config.threads, config.clones],
+  // What the threads have is in it, of which an agent reads what is its own thread's.
+  threadFolders: [config.cortexHome],
   gitFiles: await gitSettingsFiles(homedir())
 };
 const harnessService = HarnessService.fromSettings(db, harnessSettings, (threadId, servers) => mcpRelayService.open(threadId, servers));
-logger.info(`Cortex keeps what it has in ${config.cortexHome}, the threads in ${config.threads}`);
-logger.info(`Claude keeps its files in ${harnessHome.claude}, Codex in ${harnessHome.codex}`);
+logger.info(`Cortex keeps what it has in ${config.cortexHome}`);
 
 const connections = new Connections();
 const skillService = new SkillService(db, {
