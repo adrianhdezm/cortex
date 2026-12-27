@@ -6,9 +6,9 @@ import { isWithin } from '../../../../src/platform/lib/is-within.ts';
 
 const settings: HarnessSettings = {
   appFiles: ['/srv/cortex/.env'],
-  threadFolders: ['/srv/cortex/data/workspace'],
+  threadFolders: ['/srv/cortex/data/threads'],
   gitFiles: [],
-  harnessHome: { claude: '/srv/cortex/data/claude', codex: '/srv/cortex/data/codex' },
+  harnessHome: { claude: '/srv/cortex/data/harnesses/claude', codex: '/srv/cortex/data/harnesses/codex' },
   readableDirs: [],
   claude: { apiKey: 'a-key', authToken: undefined, baseUrl: undefined, defaultModel: undefined },
   codex: { apiKey: undefined, gateway: undefined, defaultModel: undefined },
@@ -34,8 +34,8 @@ describe('harness.factory', () => {
 
   it.each([
     ['a folder with something of the app in it', '/srv', '/srv/cortex/.env'],
-    ['a folder of another thread', '/srv/cortex/data/workspace/a', '/srv/cortex/data/workspace'],
-    ['the transcripts', '/srv/cortex/data/claude/projects', '/srv/cortex/data/claude']
+    ['a folder of another thread', '/srv/cortex/data/threads/a', '/srv/cortex/data/threads'],
+    ['the transcripts', '/srv/cortex/data/harnesses/claude/projects', '/srv/cortex/data/harnesses/claude']
   ])('refuses to let agents read %s', (_case, folder, held) => {
     expect(() => harnessesFrom({ ...settings, readableDirs: [folder] })).toThrow(
       `READABLE_DIRS has ${folder}, which would let agents read what Cortex keeps in ${held}`

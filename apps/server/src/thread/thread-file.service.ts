@@ -57,7 +57,7 @@ export class ThreadFileService {
   async add(threadId: string, { filename, contentType }: NewThreadFile, content: Readable): Promise<ThreadFile> {
     this.#requireThread(threadId);
     // In a folder of its own, so that two can have one name, which the agent is to see.
-    const key = path.join(threadId, crypto.randomUUID(), filename);
+    const key = path.join(crypto.randomUUID(), filename);
     const file = this.#placeOf({ threadId, key });
     try {
       await mkdir(path.dirname(file), { recursive: true });
@@ -172,7 +172,7 @@ export class ThreadFileService {
   }
 
   #placeOf({ threadId, key }: Pick<ThreadFileModel, 'threadId' | 'key'>): string {
-    return path.join(path.dirname(this.#workspaceService.filesFolder(threadId)), key);
+    return path.join(this.#workspaceService.filesFolder(threadId), key);
   }
 
   #delete(file: ThreadFileModel): void {

@@ -54,7 +54,7 @@ test.describe('skills', () => {
       // in the temporary folder, where both sandboxes let commands write.
       // Into a file named for the skill: the tests of a worker share an app, which finds a thread's file by its name.
       const copy = `${skill}.txt`;
-      await say(page, `run: cat ../.skills/$(basename "$PWD")/cortex/skills/${skill}/SKILL.md > ${copy}`);
+      await say(page, `run: cat ../skills/cortex/skills/${skill}/SKILL.md > ${copy}`);
       await expect(main(page)).toContainText('The command is done.');
       expect(app.readFromThread(copy)).toContain(`name: ${skill}`);
       expect(app.readFromThread(copy)).toContain('Group the notes by what changed.');
@@ -236,7 +236,7 @@ test.describe('skills', () => {
       const told = harness === 'Claude' ? second : `(${first} ${second}|${second} ${first})`;
       await expect(main(page)).toContainText(new RegExp(`Answer 2: ${told}`));
       const copy = `${first}.txt`;
-      await say(page, `run: cat ../.skills/$(basename "$PWD")/cortex/skills/${first}/SKILL.md > ${copy}`);
+      await say(page, `run: cat ../skills/cortex/skills/${first}/SKILL.md > ${copy}`);
       await expect(main(page)).toContainText('The command is done.');
       expect(app.readFromThread(copy)).toContain('Keep the notes short.');
       await say(page, `/${second} which call`);

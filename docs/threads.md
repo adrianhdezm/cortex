@@ -1,6 +1,6 @@
 # Threads
 
-A thread is a conversation with one agent, which works in a folder of its own, `data/workspace/<thread id>/`. Agents never change each other's files.
+A thread is a conversation with one agent, which works in a folder of its own, `~/.cortex/threads/<thread id>/workspace/`. Agents never change each other's files.
 
 **Deleting a thread deletes its files**, those you gave it too, and its [branches](projects.md#worktrees). To keep a file, copy it out of the folder first. The transcripts of Claude and Codex stay in [their folders](setup.md#folders).
 

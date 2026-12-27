@@ -740,8 +740,9 @@ Boundaries, enforced in the package's `eslint.config.js`:
   changing a column of it does, deletes every message, turn, tool call and session. It drops the old table in a transaction, where
   its own `PRAGMA foreign_keys=OFF` does nothing. The app is experimental, so old data need not go on working: the migrations can
   be replaced by a single new one instead, and a database from before is then deleted by hand.
-- **`DATABASE_URL` is the file's path from the repository root**, as every folder in `.env` is; `data/`, where all of them are by
-  default, is git-ignored.
+- **All that Cortex keeps is in `CORTEX_HOME`**, `~/.cortex` unless `.env` names another. It is outside the repository, as `pnpm` and `git` look for theirs in the folders above a thread's. What is new there gets its place in
+  `config.ts`. `DATABASE_URL` is the path of the database, for one that is elsewhere; that and every folder in `.env` start at the repository root.
+  Agents read nothing in it but what their session is given.
 - **What is kept of a thread shares one order**: a message, the end of a turn and a tool call each take a `seq` from the thread's
   `last_seq`, in the transaction that keeps them, through `ThreadDao.takeSeq`. It orders them among each other, as two can
   share a millisecond, and the client puts a thread back together by it alone.
@@ -769,8 +770,8 @@ Boundaries, enforced in the package's `eslint.config.js`:
   `Harness` and `HarnessSession`, so tests drive a `fakeHarness` and need no credentials. The Codex harness is tested through its
   package against its fake `codex app-server`, `@cortex/codex-agent/fake-codex`, which answers as the real one does: check the real one
   before changing it.
-- **The machine's own agent settings stay out of the threads**: each harness has a home of the app's own, `data/claude/` and
-  `data/codex/` unless `.env` names another. Claude loads no setting sources and no connectors, and Codex has connectors and plugins
+- **The machine's own agent settings stay out of the threads**: each harness has a home of the app's own, `harnesses/claude/` and
+  `harnesses/codex/` in `CORTEX_HOME` unless `.env` names another. Claude loads no setting sources and no connectors, and Codex has connectors and plugins
   off. Of skills an agent has those it was given and no other, the SDK's own and the machine's included: see Skills, below.
 - **Commands run in a sandbox, without the keys.** Codex's is set in `permissions.ts` of `@cortex/codex-agent`, which a test tries with
   the real Codex: after an update it can ignore a setting without a word. Claude's is set in `harness/adapters/claude/claude-options.ts`, with a
@@ -824,11 +825,13 @@ Boundaries, enforced in the package's `eslint.config.js`:
   which is the model's own, and `effortOn` says what a model then works with: both apps show and use what it says, so the effort is
   shown by its name too. A harness gives its SDK that effort each time, and none for a model that takes none. The levels a harness has
   besides, as Codex's `ultra`, are other ways to work and not offered.
-- **Each thread works in a folder of its own**, named for its id, in `data/workspace/`. `Workspace` in `thread/workspace.service.ts` is the only way to
-  it: it is made when the thread's first session starts, and removed with the thread. In a project with repositories it has a worktree of each, made before that session starts. It never changes, as Claude finds what was said
-  by where it worked.
-- **What the user gives a thread is `ThreadFileService`'s**, in `thread/`: the bytes are in `<workspace>/.files/<thread id>/<uuid>/<name>`, and
-  `thread_files` has the rest, with that place as its `key`, which the server makes and a client never gets. Nothing else touches either. A file is
+- **All a thread has on the disk is in one folder**, `threads/<thread id>/` in `CORTEX_HOME`, and `Workspace` in `thread/workspace.service.ts` is the only way to
+  it: `workspace/`, where its agent works, `files/` and `skills/`. Only the first can be written by the agent. The folder is removed with the thread, and what else a
+  thread is to have on the disk goes in it.
+- **The workspace of a thread** is made when its first session starts. In a project with repositories it has a worktree of each, made before that session starts. It never moves, as Claude finds what was said
+  by where it worked and git writes down where a worktree is. So the folder says nothing of the project the thread is in.
+- **What the user gives a thread is `ThreadFileService`'s**, in `thread/`: the bytes are in `files/<uuid>/<name>` of its folder, and
+  `thread_files` has the rest, with its place in `files/` as its `key`, which the server makes and a client never gets. Nothing else touches either. A file is
   written before its row, and taken away again when the row cannot be saved; it is removed after its row. So a row always has its
   file. It goes with the message whose `commandId` it has, a draft's with none yet, and leaves the thread with it: by a rewind, by an
   `unqueue` without `keepFiles`, or with the thread. A draft that is never sent stays until then. What a killed
@@ -961,14 +964,14 @@ Boundaries, enforced in the package's `eslint.config.js`:
   says what differs, at the end of the thread.
 - **A thread's skills are written to disk each time a session of it starts**, by `WorkspaceService.putSkills`, in place of what was
   there: the database has them, and the files are only how an agent reads them. They are in
-  `<workspace>/.skills/<thread id>/cortex/skills/<name>/`, a `SKILL.md` with the name and the description at its top and the skill's
-  own files beside it, as an Agent Skill is laid out and both harnesses read one. That is beside the folders the threads work in
-  and in none of them, so a thread's commands read its skills and, held to their own folder by the sandbox, do not write them. The
+  `skills/cortex/skills/<name>/` of its folder, a `SKILL.md` with the name and the description at its top and the skill's
+  own files beside it, as an Agent Skill is laid out and both harnesses read one. That is beside its workspace
+  and not in it, so a thread's commands read its skills and, held to their own folder by the sandbox, do not write them. The
   folder goes with the thread.
 - **A harness is given the folder and has its SDK read it**: `skillsFolder` of `Harness.start`, with the names and descriptions in
   `AgentProfile.skills`. Each tells its model of the skills as its SDK does, which was tried on the real ones:
   - Claude takes the folder as a local plugin, which needs no manifest and is named for the folder: a skill is
-    `cortex:release-notes` to it, `SKILLS_FOLDER` in `thread.constants.ts`. `skills` names those of the agent, so that the SDK's own
+    `cortex:release-notes` to it, `SKILLS_PLUGIN` in `thread.constants.ts`. `skills` names those of the agent, so that the SDK's own
     are neither listed nor taken up, and `tools` has `Skill` besides: without it the SDK tells the model of no skill at all. The
     tool runs unasked under `dontAsk`. `skills` is said for an agent without any too, as none: a session that continues one with
     skills has the tool again whatever `tools` says. The SDK tells a continued session of the skills it has by now, and what the
@@ -1078,9 +1081,9 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **A value is saved encrypted or not at all.** `AccessTokenService` seals it with `SecretBox`, AES-256-GCM, before anything is saved, and
   refuses the whole change when it has no key. It is sealed for the id of its token, so one that is put with another in the database
   does not open. Nor does any once the key is lost: `isReadable` says so, and the client asks for it again.
-- **The key is a file of 32 bytes, `secret.key` in `CORTEX_HOME`**, `~/.cortex` unless `.env` names another: away from `data/`, so that who
-  copies the one has not the other. `loadKey` makes it as the server starts, before an agent runs, for this account alone, and
-  never writes over what is there. Its folder is among the `appFiles`, which no agent may read, and is for nothing else. A server that cannot have it starts all the
+- **The key is a file of 32 bytes, `secret.key` in `CORTEX_HOME`**: beside the database and not in it, so that who
+  copies the database alone has no token. `loadKey` makes it as the server starts, before an agent runs, for this account alone, and
+  never writes over what is there. It is among the `appFiles`, which no agent may read. A server that cannot have it starts all the
   same, and says so in its log.
 - **The client keeps a value only while it is typed**: its form is gone once it is saved. The field is a password with
   `autoComplete="new-password"`, as a browser fills one that says `off` with what it keeps for the page.

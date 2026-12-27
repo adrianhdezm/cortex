@@ -8,7 +8,7 @@ import type { AgentProfile } from '../../../../../src/harness/harness.interface.
 
 const profile: AgentProfile = { model: 'gpt-6.1-sol', effort: null, instructions: 'Be brief.', skills: [], mcpServers: [] };
 const optionsOf = (changes: Partial<Parameters<typeof codexOptionsIn>[2]>, skillsFolder?: string) =>
-  codexOptionsIn({ cwd: '/app/data/workspace/a', skillsFolder }, { home: '/app/data/codex' }, { ...profile, ...changes });
+  codexOptionsIn({ cwd: '/app/data/threads/a/workspace', skillsFolder }, { home: '/app/data/harnesses/codex' }, { ...profile, ...changes });
 
 describe('codex-options', () => {
   it.each([
@@ -23,7 +23,11 @@ describe('codex-options', () => {
     const mcp = { pass: 'the-pass', servers: [{ name: 'git-hub', url: 'http://127.0.0.1:3001/mcp/a' }] };
 
     // Act
-    const { env, ...onCommandLine } = codexOptionsIn({ cwd: '/app/data/workspace/a', mcp }, { home: '/app/data/codex' }, profile);
+    const { env, ...onCommandLine } = codexOptionsIn(
+      { cwd: '/app/data/threads/a/workspace', mcp },
+      { home: '/app/data/harnesses/codex' },
+      profile
+    );
 
     // Assert
     expect(onCommandLine.config).toMatchObject({
@@ -38,7 +42,7 @@ describe('codex-options', () => {
 
   it('gives Codex no folder of skills for an agent without any', () => {
     expect(optionsOf({})).not.toHaveProperty('skillRoots');
-    expect(optionsOf({}, '/app/skills/a/cortex')).not.toHaveProperty('skillRoots');
+    expect(optionsOf({}, '/app/data/threads/a/skills/cortex')).not.toHaveProperty('skillRoots');
   });
 
   it('gives Codex the folder of the skills, and leaves the agent’s instructions as they are: its thread is told of the skills apart', () => {
@@ -46,9 +50,9 @@ describe('codex-options', () => {
       { id: 'id-of-release-notes', version: 1, name: 'release-notes', description: 'Writes release notes.', invocableBy: 'anyone' as const }
     ];
 
-    const { skillRoots, developerInstructions } = optionsOf({ skills }, '/app/skills/a/cortex');
+    const { skillRoots, developerInstructions } = optionsOf({ skills }, '/app/data/threads/a/skills/cortex');
 
-    expect(skillRoots).toEqual(['/app/skills/a/cortex/skills']);
+    expect(skillRoots).toEqual(['/app/data/threads/a/skills/cortex/skills']);
     expect(developerInstructions).toBe('Be brief.');
   });
 
@@ -75,8 +79,8 @@ describe('codex-options', () => {
     symlinkSync(path.join(folder, 'real'), path.join(folder, 'link'));
 
     const { permissions } = codexOptionsIn(
-      { cwd: '/app/data/workspace/a' },
-      { home: '/app/data/codex', privatePaths: [path.join(folder, 'link'), '/not/there'] },
+      { cwd: '/app/data/threads/a/workspace' },
+      { home: '/app/data/harnesses/codex', privatePaths: [path.join(folder, 'link'), '/not/there'] },
       profile
     );
 
@@ -86,13 +90,18 @@ describe('codex-options', () => {
 
   it('lets it read what of its thread it is given, its skills, what Codex needs of its home and the programs, and nothing of a closed folder', () => {
     const { permissions } = codexOptionsIn(
-      { cwd: '/app/data/workspace/a', readPaths: ['/app/data/workspace/.files/a'], skillsFolder: '/app/skills/a/cortex' },
-      { home: '/app/data/codex', closedFolders: ['/opt', '/usr/local'], readPaths: ['/home/me/.nvm'] },
+      { cwd: '/app/data/threads/a/workspace', readPaths: ['/app/data/threads/a/files'], skillsFolder: '/app/data/threads/a/skills/cortex' },
+      { home: '/app/data/harnesses/codex', closedFolders: ['/opt', '/usr/local'], readPaths: ['/home/me/.nvm'] },
       profile
     );
 
     expect(permissions?.readPaths).toEqual(
-      expect.arrayContaining(['/app/data/codex/shell_snapshots', '/app/data/workspace/.files/a', '/app/skills/a/cortex', '/home/me/.nvm'])
+      expect.arrayContaining([
+        '/app/data/harnesses/codex/shell_snapshots',
+        '/app/data/threads/a/files',
+        '/app/data/threads/a/skills/cortex',
+        '/home/me/.nvm'
+      ])
     );
     expect(permissions?.readPaths?.filter((place) => /^\/(opt|usr)/.test(place))).toEqual([]);
   });
@@ -103,6 +112,6 @@ describe('codex-options', () => {
     ];
 
     expect(optionsOf({}).config).toMatchObject({ skills: { include_instructions: false } });
-    expect(optionsOf({ skills }, '/app/skills/a/cortex').config).toMatchObject({ skills: { include_instructions: false } });
+    expect(optionsOf({ skills }, '/app/data/threads/a/skills/cortex').config).toMatchObject({ skills: { include_instructions: false } });
   });
 });

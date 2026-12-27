@@ -30,7 +30,7 @@ Commands run in the sandbox of Claude or of Codex. Claude cannot run on a machin
 
 ## Tokens
 
-A token you save for an [MCP server](agents.md#mcp-servers) is encrypted with AES-256-GCM, and is never shown again. The key is in `~/.cortex/secret.key`, readable by your account alone and away from the database, so a copy of the database has no token anyone can read. If the key is lost, the tokens cannot be read, and Cortex says which to enter again.
+A token you save for an [MCP server](agents.md#mcp-servers) is encrypted with AES-256-GCM, and is never shown again. The key is in `secret.key` in [the folder of Cortex](setup.md#folders), readable by your account alone, so a copy of the database has no token anyone can read. A copy of the whole folder has both. If the key is lost, the tokens cannot be read, and Cortex says which to enter again.
 
 This does not protect a token from other programs you run under your account. They can read both the key and the database, or have Cortex send the token elsewhere by changing the address of a server.
 

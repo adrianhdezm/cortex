@@ -1,6 +1,6 @@
 /** What Cortex itself is set up with, and what the package manager it was started by gives its scripts. */
 const OWN_VARIABLES =
-  /^(?:ANTHROPIC|CLAUDE|CODEX|CORTEX|OPENAI|npm)_|^(?:CLAUDECODE|DATABASE_URL|DEFAULT_HARNESS|INIT_CWD|LOG_LEVEL|NODE_ENV|PNPM_SCRIPT_SRC_DIR|PORT|REPOSITORIES_DIR|WORKSPACE_DIR)$/;
+  /^(?:ANTHROPIC|CLAUDE|CODEX|CORTEX|OPENAI|npm)_|^(?:CLAUDECODE|DATABASE_URL|DEFAULT_HARNESS|INIT_CWD|LOG_LEVEL|NODE_ENV|PNPM_SCRIPT_SRC_DIR|PORT|REPOSITORIES_DIR|THREADS_DIR)$/;
 
 /** How much of what a command wrote says why it failed. */
 const LINES_TOLD = 8;

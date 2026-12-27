@@ -42,11 +42,6 @@ export class RunningApp {
       HOME: folder,
       NODE_ENV: 'production',
       PORT: String(port),
-      DATABASE_URL: path.join(folder, 'cortex.db'),
-      WORKSPACE_DIR: path.join(folder, 'workspace'),
-      CORTEX_HOME: path.join(folder, 'cortex-home'),
-      CLAUDE_CONFIG_DIR: path.join(folder, 'claude'),
-      CODEX_HOME: path.join(folder, 'codex'),
       GH_CONFIG_DIR: path.join(folder, 'gh'),
       ANTHROPIC_API_KEY: 'not-a-key',
       ANTHROPIC_BASE_URL: modelsUrl,
@@ -126,7 +121,7 @@ export class RunningApp {
 
   /** What a command wrote to a file in the folder of its thread, wherever that is; nothing while there is no such file. */
   readFromThread(fileName: string): string {
-    const [file] = globSync(path.join(this.#folder, 'workspace/*', fileName));
+    const [file] = globSync(path.join(this.#folder, '.cortex/threads/*/workspace', fileName));
     return file === undefined ? '' : readFileSync(file, 'utf8');
   }
 
@@ -168,7 +163,7 @@ export class RunningApp {
   }
 
   get #codexLogin(): string {
-    return path.join(this.#folder, 'codex/auth.json');
+    return path.join(this.#folder, '.cortex/harnesses/codex/auth.json');
   }
 
   async #isUp(): Promise<boolean> {

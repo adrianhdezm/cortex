@@ -39,7 +39,7 @@ export function git(folder: string, ...args: string[]): string {
 export class TestRepositories {
   readonly root = realpathSync(mkdtempSync(path.join(tmpdir(), 'repositories-test-')));
   readonly clonesFolder = path.join(this.root, 'clones');
-  readonly agentFolders = [path.join(this.root, 'workspace')];
+  readonly agentFolders = [path.join(this.root, 'threads')];
   readonly gh = path.join(this.root, 'gh');
 
   constructor() {

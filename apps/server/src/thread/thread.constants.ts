@@ -8,11 +8,14 @@ export const TITLE_LENGTH = 50;
 /** What a thread's folder is called: an id, and nothing that leads elsewhere. */
 export const THREAD_ID_PATTERN = /^[0-9a-f-]{36}$/;
 
-/** Where the skills of the threads are, in the folder all threads work in: beside their folders, in none of them. */
-export const SKILLS_ROOT = '.skills';
+/** What the agent of a thread works in, in the thread's folder, and all it can write in. */
+export const WORKSPACE_FOLDER = 'workspace';
 
-/** Where the files are that the user gave the threads: beside their folders too, so that an agent reads them and does not change them. */
-export const FILES_ROOT = '.files';
+/** Where the files are that the user gave a thread, in its folder: beside the workspace, so that an agent reads them and does not change them. */
+export const FILES_FOLDER = 'files';
+
+/** Where the skills of a thread are, in its folder: beside the workspace too. */
+export const SKILLS_FOLDER = 'skills';
 
 /** What an agent is told of the files that came with a message, before where each is. */
 export const FILES_TEXT =
@@ -22,10 +25,10 @@ export const FILES_TEXT =
 export const UNKNOWN_CONTENT_TYPE = 'application/octet-stream';
 
 /**
- * What the folder of a thread's skills is called. Claude names a skill for the folder its skills come from, as
+ * What the folder within that is called, which a harness is given. Claude names a skill for the folder its skills come from, as
  * `cortex:release-notes`, so the name is said in every thread.
  */
-export const SKILLS_FOLDER = 'cortex';
+export const SKILLS_PLUGIN = 'cortex';
 
 /** What a `SKILL.md` says of who can start the skill, as Claude reads it: fields the specification has not. */
 export const INVOKER_FIELDS: Record<SkillInvoker, readonly string[]> = {

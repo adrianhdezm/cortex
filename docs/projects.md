@@ -9,7 +9,7 @@ A project's **Usage** counts the threads there are: what was deleted or rewound 
 ## Connecting a repository
 
 - **Local folder** connects one that is on the computer Cortex runs on.
-- **GitHub** clones one into the folder you choose, or into `data/repositories/<owner>/`. If that folder has a clone of it already, that one is connected.
+- **GitHub** clones one into the folder you choose, or into `~/.cortex/repositories/<owner>/`. If that folder has a clone of it already, that one is connected.
 
 You need git 2.31 or newer. GitHub is reached with the [GitHub CLI](https://cli.github.com): install it and run `gh auth login` once. Any other remote, or one over SSH, is fetched as git does it on your computer, but git cannot ask for a password here.
 
