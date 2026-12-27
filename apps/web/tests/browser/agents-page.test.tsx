@@ -39,7 +39,9 @@ describe('agents-page', () => {
     await show();
 
     await expect.element(card('Writer')).toHaveTextContent('WriterCodex, GPT-6.2 Sol, low effortWrite.');
-    await expect.element(card('Claude')).toHaveTextContent('ClaudeClaude, Opus 5.5, medium effortBuilt inNo instructions of its own.');
+    await expect
+      .element(card('Claude Agent'))
+      .toHaveTextContent('Claude AgentClaude, Opus 5.5, medium effortBuilt inNo instructions of its own.');
     await card('Writer').getByText('Write.', { exact: true }).click({ force: true });
 
     await expect.poll(() => window.location.hash).toBe(`#/agents/${writer.id}`);
@@ -69,7 +71,7 @@ describe('agents-page', () => {
 
     await expect.element(card('Writer')).toMatchTextContent(/Skills: code-review, release-notesMCP servers: github$/);
     expect(
-      card('Claude')
+      card('Claude Agent')
         .getByText(/Skills:|MCP servers:/)
         .elements()
     ).toHaveLength(0);
@@ -79,8 +81,8 @@ describe('agents-page', () => {
     await show({ harnesses: harnessesWith('ready', 'not_set_up') });
 
     await expect.element(card('Writer').getByText('Not set up')).toBeVisible();
-    expect(card('Claude').getByText('Not set up').elements()).toHaveLength(0);
-    expect(card('Codex').elements()).toHaveLength(0);
+    expect(card('Claude Agent').getByText('Not set up').elements()).toHaveLength(0);
+    expect(card('Codex Agent').elements()).toHaveLength(0);
     await page.getByRole('link', { name: 'Set up Codex' }).click();
     await expect.poll(() => window.location.hash).toBe('#/settings/agent-runners');
   });

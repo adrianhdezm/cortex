@@ -19,7 +19,7 @@ test.describe('setup', () => {
 
     await page.getByLabel('New Thread', { exact: true }).click();
     await page.getByRole('combobox', { name: 'Agent' }).click();
-    await expect(page.getByRole('option', { name: 'Codex', exact: true })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Codex Agent', exact: true })).toBeVisible();
     await expect(page.getByRole('option', { name: /^Claude/ })).toHaveCount(0);
   });
 });

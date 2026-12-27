@@ -235,8 +235,8 @@ describe('thread.service', () => {
 
     // Assert
     const plain = { model: null, effort: null, instructions: '' };
-    expect(daos.threadDao.get({ id: onClaude })).toMatchObject({ agentId: BUILT_IN_AGENT_ID.claude, agentName: 'Claude', ...plain });
-    expect(daos.threadDao.get({ id: onCodex })).toMatchObject({ agentId: BUILT_IN_AGENT_ID.codex, agentName: 'Codex', ...plain });
+    expect(daos.threadDao.get({ id: onClaude })).toMatchObject({ agentId: BUILT_IN_AGENT_ID.claude, agentName: 'Claude Agent', ...plain });
+    expect(daos.threadDao.get({ id: onCodex })).toMatchObject({ agentId: BUILT_IN_AGENT_ID.codex, agentName: 'Codex Agent', ...plain });
     expect(daos.threadDao.get({ id: withOther })).toMatchObject({ agentId: other.id, agentName: 'Other' });
     expect([onClaude, onCodex, withOther].map((threadId) => daos.threadSessionDao.get({ threadId }) !== null)).toEqual([
       false,
@@ -268,7 +268,7 @@ describe('thread.service', () => {
     expect(agentOf()).toBe('Reviewer');
     agents[0]?.emit(turnEnded());
     await vi.waitFor(() => {
-      expect(agentOf()).toBe('Claude');
+      expect(agentOf()).toBe('Claude Agent');
     });
   });
 

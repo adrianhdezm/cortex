@@ -802,6 +802,9 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **An agent is a harness with a model, instructions, skills and MCP servers of its own**, a row in `agents`. Each harness has a built-in one, which the
   migration added with the ids in `BUILT_IN_AGENT_ID`, in `agent/agent.constants.ts`. Of a built-in agent only the skills and the
   MCP servers can change.
+- **The built-in agents are Claude Agent and Codex Agent, and one somebody made is "Powered by Claude" or "Powered by Codex"** in the menu
+  that picks it, under its name: the words [Anthropic allows](https://code.claude.com/docs/en/agent-sdk/overview#branding-guidelines) beside its
+  mark, so they are the same in every language. The harness itself is still Claude or Codex, `HARNESS_NAME`.
 - **Every model is one of a closed set for its harness**, `MODELS` in the protocol's `model.ts`: the three latest versions of each family,
   or fewer when no more are offered. What a client sends, `CLAUDE_MODEL` and `CODEX_MODEL` are held to it. A new version goes in there
   and the oldest of its family out, once the installed SDK knows it: `codex debug models --bundled` lists Codex's. A saved agent or

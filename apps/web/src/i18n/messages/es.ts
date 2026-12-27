@@ -119,14 +119,15 @@ export const es: Messages = {
     ofThread: 'Agente:',
     forWholeThread: 'Agente para todo este hilo',
     manage: 'Gestionar agentes…',
+    poweredBy: 'Powered by {{name}}',
     new: 'Nuevo agente',
     newHint: 'Deja las instrucciones vacías para usar las de los agentes integrados.',
     editHint:
       'Los cambios se aplican a los hilos nuevos. Los que ya usan este agente siguen como están, salvo por sus habilidades y sus servidores MCP.',
     deleteTitle: 'Eliminar este agente',
-    deleteHint: 'Los hilos que ya lo usan siguen con Claude o Codex sin instrucciones propias.',
+    deleteHint: 'Los hilos que ya lo usan siguen con los agentes integrados, Claude Agent o Codex Agent.',
     deleteLoss:
-      'Ya no podrás empezar un hilo con él. Los hilos que ya lo usan siguen con Claude o Codex sin instrucciones propias, que no recordarán lo que se dijo en ellos.',
+      'Ya no podrás empezar un hilo con él. Los hilos que ya lo usan siguen con los agentes integrados, Claude Agent o Codex Agent, que no recordarán lo que se dijo en ellos.',
     deleteAction: 'Eliminar agente',
     notFound: 'Agente no encontrado',
     loadingOne: 'Cargando el agente',

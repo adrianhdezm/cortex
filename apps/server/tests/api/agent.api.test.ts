@@ -54,7 +54,7 @@ describe('agent API', () => {
     expect(created.status).toBe(201);
     const agent = agentSchema.parse(await created.json());
     expect(agent).toMatchObject({ ...writer, isBuiltIn: false });
-    expect(await names()).toEqual(['Claude', 'Codex', 'Writer']);
+    expect(await names()).toEqual(['Claude Agent', 'Codex Agent', 'Writer']);
     await toldTimes(1);
 
     const changed = await send('PATCH', `/${agent.id}`, { name: 'writer', model: null });
@@ -63,7 +63,7 @@ describe('agent API', () => {
     await toldTimes(2);
 
     expect((await send('DELETE', `/${agent.id}`)).status).toBe(204);
-    expect(await names()).toEqual(['Claude', 'Codex']);
+    expect(await names()).toEqual(['Claude Agent', 'Codex Agent']);
     await toldTimes(3);
   });
 
@@ -121,16 +121,16 @@ describe('agent API', () => {
 
     // Assert
     expect(agentDuring).toEqual({ id, name: 'Writer', harness: 'codex' });
-    expect(await agentOf()).toEqual({ id: BUILT_IN_AGENT_ID.codex, name: 'Codex', harness: 'codex' });
+    expect(await agentOf()).toEqual({ id: BUILT_IN_AGENT_ID.codex, name: 'Codex Agent', harness: 'codex' });
   });
 
   it.each([
     {
       what: 'a name that is taken, in any case',
       method: 'POST',
-      body: { ...writer, name: 'claude' },
+      body: { ...writer, name: 'claude agent' },
       status: 409,
-      message: /named Claude$/
+      message: /named Claude Agent$/
     },
     {
       what: 'a change to a built-in one',
@@ -167,7 +167,7 @@ describe('agent API', () => {
 
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ status: 'error', message: expect.stringMatching(message) as string });
-    expect(await names()).toEqual(['Claude', 'Codex']);
+    expect(await names()).toEqual(['Claude Agent', 'Codex Agent']);
   });
 
   describe('the skills of an agent', () => {
@@ -191,7 +191,7 @@ describe('agent API', () => {
       const { id } = agentSchema.parse(await created.json());
       const builtIn = await send('PATCH', `/${BUILT_IN_AGENT_ID.claude}`, { skillIds: [review] });
       expect(builtIn.status).toBe(200);
-      expect(agentSchema.parse(await builtIn.json())).toMatchObject({ name: 'Claude', isBuiltIn: true, skillIds: [review] });
+      expect(agentSchema.parse(await builtIn.json())).toMatchObject({ name: 'Claude Agent', isBuiltIn: true, skillIds: [review] });
 
       const told = client.ofType('agents_changed').length;
       await fetch(`${server.baseUrl}/api/skills/${review}`, { method: 'DELETE' });

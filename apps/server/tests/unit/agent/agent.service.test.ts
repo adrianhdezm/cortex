@@ -95,7 +95,7 @@ describe('agent.service', () => {
 
     expect(() => agents.create({ ...writer, name: 'Other', skillIds: [gone] })).toThrow(ConflictError);
     expect(() => agents.update(id, { skillIds: [notes, gone] })).toThrow(/skills is gone/);
-    expect(agents.list().map(({ name }) => name)).toEqual(['Claude', 'Codex', 'Writer']);
+    expect(agents.list().map(({ name }) => name)).toEqual(['Claude Agent', 'Codex Agent', 'Writer']);
     expect(agents.find(id)?.skillIds).toEqual([notes]);
   });
 
@@ -104,7 +104,7 @@ describe('agent.service', () => {
 
     const changed = agents.update(BUILT_IN_AGENT_ID.codex, { skillIds: [review] });
 
-    expect(changed).toMatchObject({ name: 'Codex', isBuiltIn: true, skillIds: [review] });
+    expect(changed).toMatchObject({ name: 'Codex Agent', isBuiltIn: true, skillIds: [review] });
     expect(() => agents.update(BUILT_IN_AGENT_ID.codex, { skillIds: [], instructions: 'Be brief.' })).toThrow(
       /only its skills and its MCP servers can be changed/
     );

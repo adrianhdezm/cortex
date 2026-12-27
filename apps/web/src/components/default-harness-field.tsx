@@ -1,15 +1,17 @@
 import { useId } from 'react';
 
-import { HARNESS_NAME, type Harnesses, harnessIdSchema, needsSetup } from '@cortex/protocol';
+import { type Harnesses, harnessIdSchema, needsSetup } from '@cortex/protocol';
 
 import { HarnessIcon } from '~/components/harness-icon';
 import { SettingRow } from '~/components/setting-row';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
 import { t } from '~/i18n/i18n';
-import { useAgentListActions } from '~/state/agent-list/agent-list.context';
+import { useAgentList, useAgentListActions } from '~/state/agent-list/agent-list.context';
+import { nameOfBuiltIn } from '~/state/agent-list/agent-list.selectors';
 
-/** Which of Claude and Codex a new thread is with, until its first message says otherwise. */
+/** Which of the built-in agents a new thread is with, until its first message says otherwise. */
 export function DefaultHarnessField({ harnesses: { harnesses, defaultHarness } }: { readonly harnesses: Harnesses }) {
+  const { agents } = useAgentList();
   const { changeHarness } = useAgentListActions();
   const id = useId();
   return (
@@ -27,7 +29,7 @@ export function DefaultHarnessField({ harnesses: { harnesses, defaultHarness } }
         <SelectTrigger id={id} aria-describedby={`${id}-description`} className="w-full sm:w-52">
           <SelectValue>
             <HarnessIcon harness={defaultHarness} />
-            {HARNESS_NAME[defaultHarness]}
+            {nameOfBuiltIn(defaultHarness, agents)}
           </SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
@@ -35,7 +37,7 @@ export function DefaultHarnessField({ harnesses: { harnesses, defaultHarness } }
             {harnesses.map((harness) => (
               <SelectItem key={harness.id} value={harness.id} disabled={needsSetup(harness.status)}>
                 <HarnessIcon harness={harness.id} className="mt-0.5" />
-                {HARNESS_NAME[harness.id]}
+                {nameOfBuiltIn(harness.id, agents)}
                 {needsSetup(harness.status) && <span className="text-muted-foreground"> {t(`harness.status.${harness.status}`)}</span>}
               </SelectItem>
             ))}

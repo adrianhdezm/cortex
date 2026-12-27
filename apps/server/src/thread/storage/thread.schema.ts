@@ -16,6 +16,7 @@ export const thread = sqliteTable('threads', {
   projectId: text('project_id'),
   // Its agent, copied as the thread begins: the agent can change, and the thread goes on with this one.
   agentId: text('agent_id').notNull().default(BUILT_IN_AGENT_ID.claude),
+  // Its default is an old name, and never used: to change it builds the table again, which loses what is in the threads.
   agentName: text('agent_name').notNull().default('Claude'),
   harness: text('harness', { enum: ['claude', 'codex'] as const satisfies readonly HarnessId[] })
     .notNull()

@@ -54,7 +54,7 @@ describe('general-settings-page', () => {
   });
 
   it.each([
-    { name: 'Agent for new threads', current: 'Claude', picked: 'Codex', saved: ['codex', { isDefault: true }] },
+    { name: 'Agent for new threads', current: 'Claude Agent', picked: 'Codex Agent', saved: ['codex', { isDefault: true }] },
     { name: 'Default Codex model', current: 'GPT-6.1 Sol', picked: 'GPT-6 Luna', saved: ['codex', { defaultModel: 'gpt-6-luna' }] }
   ])('shows $name, and saves another as it is picked', async ({ name, current, picked, saved }) => {
     const changeHarness = vi.fn(() => Promise.resolve(succeeded()));
