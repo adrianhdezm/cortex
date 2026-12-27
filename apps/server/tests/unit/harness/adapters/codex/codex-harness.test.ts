@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CodexHarness } from '../../../../../src/harness/adapters/codex/codex-harness.ts';
 import type { CodexHarnessOptions } from '../../../../../src/harness/adapters/codex/codex-options.ts';
+import { LEFT_RUNNING_TEXT } from '../../../../../src/harness/adapters/codex/codex.constants.ts';
 import type { AgentProfile, HarnessSession, JsonValue, SessionEvent } from '../../../../../src/harness/harness.interface.ts';
 import { logger } from '../../../../../src/platform/logger.ts';
 
@@ -118,7 +119,7 @@ describe('codex-harness', () => {
       cwd: folder,
       model: 'gpt-6.1-sol',
       modelProvider: 'openai',
-      developerInstructions: 'Be brief.',
+      developerInstructions: `Be brief.\n\n${LEFT_RUNNING_TEXT}`,
       approvalPolicy: 'never'
     });
     expect(turns.map(({ params }) => params.threadId)).toEqual([threadId, threadId]);
@@ -236,7 +237,10 @@ describe('codex-harness', () => {
     await turnsEnded(1);
     await session.close();
 
-    expect(requests('thread/start')[0]?.params).toMatchObject({ model: 'gpt-6.2-sol', developerInstructions: 'Review code.' });
+    expect(requests('thread/start')[0]?.params).toMatchObject({
+      model: 'gpt-6.2-sol',
+      developerInstructions: `Review code.\n\n${LEFT_RUNNING_TEXT}`
+    });
   });
 
   it('logs Codex in with the key it is given, for this process alone', async () => {

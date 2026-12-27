@@ -457,7 +457,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
   be said in, with a dashed border, and under it whether it only waits or goes next and what can be done with it. Send now, Edit and
   Remove each ask the server, and nothing changes on the screen until it says what waits by then, with a `queue_changed` or the
   message's `message_added`: its turn may have started meanwhile. Edit takes the message out of the queue first, so that it cannot be
-  said while it is edited, with `keepFiles`, and the reducer hands it to the message box once the server says it is out. The box has it to itself: what
+  said while it is edited, with `keepFiles`, and the reducer hands it to the message box once the server says it is out. Until then the box takes nothing typed, which would go to the draft. It then has the message to itself: what
   was being written is set aside in `hooks/use-draft.ts`, and comes back once the message is sent again, changed or, with Cancel
   edit, as it was. One is edited at a time.
 - **What is in the message box is `hooks/use-message-draft.ts`'s**: the text and the files, `use-draft.ts`, and their way to the server,
@@ -861,7 +861,9 @@ Boundaries, enforced in the package's `eslint.config.js`:
   every change is told with `harnesses_changed`.
 - **Nothing outside `harness/` holds a `Harness`**: `HarnessService` has the machine of a session. Everything an agent is told,
   its instructions or the default ones and what its commands cannot reach, is put together in `thread/helpers/agent-profile.helper.ts`, from the
-  texts in `thread/thread.constants.ts`.
+  texts in `thread/thread.constants.ts`. What only one harness's tools need said, its adapter adds: `LEFT_RUNNING_TEXT` tells Codex how to
+  leave a command running. One it detaches, as with `nohup … &`, its sandbox ends with the shell, after the tool has said that it went
+  well. One left in a session of its `exec_command` outlives the turn.
 - **A thread's session is continued, not replayed**: the harness gives a `ResumeState` as soon as it knows one, the thread machine
   saves it in `thread_sessions` at once, and the next session starts from it. The state is opaque outside its harness and never
   goes to a client. A harness that cannot continue it says `session_reset`, and the thread goes on without what was said.
