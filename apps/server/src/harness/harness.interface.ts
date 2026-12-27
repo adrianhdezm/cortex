@@ -111,6 +111,22 @@ export interface AgentProfile {
   readonly mcpServers: readonly AgentMcpServer[];
 }
 
+/** One question for a model by itself, outside of any session: what it is to do, and what it is given to do it with. */
+export interface ModelQuestion {
+  readonly model: ModelId;
+  readonly instructions: string;
+  readonly content: string;
+}
+
+/**
+ * What came of a question. With `model_missing` the login has no such model, so that asking again is of no use; `failed` is anything
+ * else that kept the model from answering, such as a limit that was reached.
+ */
+export type ModelAnswer =
+  | { readonly type: 'answered'; readonly text: string }
+  | { readonly type: 'model_missing'; readonly message: string }
+  | { readonly type: 'failed'; readonly message: string };
+
 /** What came of trying the login of a harness. */
 export type LoginCheck = Extract<HarnessStatus, 'ready' | 'unverified' | 'refused'>;
 
@@ -123,6 +139,11 @@ export interface Harness {
   hasCredentials(): boolean;
   /** Tries the login it has, at no cost. One that cannot be tried before the signal is `unverified`. */
   checkLogin(signal: AbortSignal): Promise<LoginCheck>;
+  /**
+   * Asks a model one question, with no tools, no folder of a thread and nothing kept of it. It rejects once the signal aborts, and
+   * when the harness's process could not run; what the model's maker refuses is an answer.
+   */
+  ask(question: ModelQuestion, signal: AbortSignal): Promise<ModelAnswer>;
   /**
    * Starts a session of the agent that `profile` makes, which continues `resumeFrom` when the harness still has it. `cwd` is the only
    * folder it can change, besides the temporary ones.

@@ -13,13 +13,14 @@ import type { AgentListAction } from '~/state/agent-list/agent-list.reducer';
 const harnessService = new HarnessService();
 
 /**
- * The actions of the harnesses, which come with the agents: one picks a default, the other has the logins tried again. Each shows why
- * it failed, as neither has a form to say it.
+ * The actions of the harnesses, which come with the agents: one picks a default, one turns the
+ * companion of the threads on or off, and the other has the logins tried again. Each shows why
+ * it failed, as none has a form to say it.
  */
 export function useHarnessActions(
   dispatch: Dispatch<AgentListAction>,
   markChanged: () => void
-): Pick<AgentListActions, 'changeHarness' | 'checkHarnesses'> {
+): Pick<AgentListActions, 'changeHarness' | 'changeCompanion' | 'checkHarnesses'> {
   const ask = useCallback(
     async (request: () => Promise<Harnesses>, failure: string): Promise<ActionResult> => {
       try {
@@ -39,6 +40,7 @@ export function useHarnessActions(
   return useMemo(
     () => ({
       changeHarness: (harnessId, changes) => ask(() => harnessService.update(harnessId, changes), t('settings.saveError')),
+      changeCompanion: (changes) => ask(() => harnessService.updateCompanion(changes), t('settings.saveError')),
       checkHarnesses: () => ask(() => harnessService.check(), t('harness.checkError'))
     }),
     [ask]

@@ -1,4 +1,5 @@
 import {
+  type CompanionChanges,
   HARNESS_NAME,
   type HarnessChanges,
   type HarnessId,
@@ -6,6 +7,7 @@ import {
   type Harnesses,
   MODELS,
   type ModelId,
+  SMALL_MODEL,
   harnessIdSchema,
   isModelOf,
   needsSetup
@@ -20,8 +22,18 @@ import { type HarnessMachine, createHarnessMachine } from './actors/harness.acto
 import { sessionFor } from './actors/harness.utils.ts';
 import { type HarnessSet, type HarnessSettings, harnessesFrom } from './adapters/harness.factory.ts';
 import { LOGIN_CHECK_TIMEOUT_MS, LOGIN_LOG, LOGIN_RETRY_MS, LOGIN_WATCH_MS } from './harness.constants.ts';
-import type { Harness, OpenMcpAccess } from './harness.interface.ts';
+import type { Harness, ModelQuestion, OpenMcpAccess } from './harness.interface.ts';
+import { CompanionSettingsDao } from './storage/companion-settings.dao.ts';
 import { HarnessSettingsDao } from './storage/harness-settings.dao.ts';
+
+/**
+ * A question of the app's own, about a thread: `agentModel` is what the agent of that thread runs on, and `isAnswer` tells an answer
+ * from what a small model may say instead, such as a reply to the message it is asked about.
+ */
+export interface CompanionQuestion extends Omit<ModelQuestion, 'model'> {
+  readonly agentModel: ModelId;
+  readonly isAnswer: (text: string) => boolean;
+}
 
 /**
  * The harnesses, how the login of each stands, what runs their sessions, and what was picked for them, which goes before what `.env`
@@ -37,9 +49,14 @@ export class HarnessService {
   readonly #checks = new Map<HarnessId, Promise<void>>();
   /** When the login of each was last tried. */
   readonly #checkedAt = new Map<HarnessId, number>();
+  /** The companion models a login turned out not to have, until one is picked again or the server restarts. */
+  readonly #missingModels = new Set<ModelId>();
+  /** Ends the companions' questions that are under way as they are turned off. */
+  #companionOff = new AbortController();
   readonly #defaultModels: Readonly<Record<HarnessId, ModelId>>;
   readonly #defaultHarness: HarnessId | undefined;
   readonly #settingsDao: HarnessSettingsDao;
+  readonly #companionSettingsDao: CompanionSettingsDao;
   readonly #closing = new PendingWork();
   readonly #stopping = new AbortController();
   readonly #changes = new Emitter();
@@ -50,6 +67,7 @@ export class HarnessService {
   /** `openMcpAccess` is how a session reaches the MCP servers of its agent. */
   constructor(db: DbClient, { harnesses, defaultHarness, defaultModels }: HarnessSet, openMcpAccess: OpenMcpAccess) {
     this.#settingsDao = new HarnessSettingsDao(db);
+    this.#companionSettingsDao = new CompanionSettingsDao(db);
     this.#harnesses = harnesses;
     for (const harness of harnesses.values()) {
       this.#statuses.set(harness.id, harness.hasCredentials() ? 'checking' : 'not_set_up');
@@ -110,22 +128,43 @@ export class HarnessService {
       id,
       status: this.#statusOf(id),
       defaultModel: this.defaultModel(id),
+      companionModel: this.#companionModel(id),
       home
     }));
-    return { harnesses, defaultHarness: this.defaultHarness };
+    return { harnesses, defaultHarness: this.defaultHarness, isCompanionOn: this.isCompanionOn };
   }
 
   /** Picks a default. Throws `ConflictError` for a model of another harness, and for new threads on one that is not set up. */
-  change(id: HarnessId, { defaultModel, isDefault }: HarnessChanges): Harnesses {
+  change(id: HarnessId, { defaultModel, companionModel, isDefault }: HarnessChanges): Harnesses {
     // Not `isModelOf`: with every harness it could be, the guard leaves no model to name in the refusal.
     const models: readonly string[] = MODELS[id];
-    if (defaultModel !== undefined && !models.includes(defaultModel)) {
-      throw new ConflictError(`${defaultModel} is not a model of ${HARNESS_NAME[id]}. Pick one of its own.`);
+    const other = [defaultModel, companionModel].find((model) => model !== undefined && !models.includes(model));
+    if (other !== undefined) {
+      throw new ConflictError(`${other} is not a model of ${HARNESS_NAME[id]}. Pick one of its own.`);
     }
     if (isDefault === true && !this.has(id)) {
       throw new ConflictError(`${HARNESS_NAME[id]} is not set up on this server.`);
     }
-    this.#settingsDao.save({ harness: id, defaultModel, isDefault });
+    this.#settingsDao.save({ harness: id, defaultModel, companionModel, isDefault });
+    if (companionModel !== undefined) {
+      this.#missingModels.delete(companionModel);
+    }
+    this.#changes.emit();
+    return this.describe();
+  }
+
+  /** Whether threads have a companion: they do until it is turned off. */
+  get isCompanionOn(): boolean {
+    return this.#companionSettingsDao.get()?.isOn ?? true;
+  }
+
+  /** Turns the companion of every thread on or off. Off, no model is asked anything for one, and what was being asked ends at once. */
+  changeCompanion({ isCompanionOn }: CompanionChanges): Harnesses {
+    this.#companionSettingsDao.save({ isOn: isCompanionOn });
+    if (!isCompanionOn) {
+      this.#companionOff.abort();
+      this.#companionOff = new AbortController();
+    }
     this.#changes.emit();
     return this.describe();
   }
@@ -144,9 +183,49 @@ export class HarnessService {
     return picked !== null && isModelOf(id, picked) ? picked : this.#defaultModels[id];
   }
 
-  /** Settles once the process of each session that was closed so far has ended, and each check under way. */
+  /**
+   * Asks the companion model of the harness, and once more the model of the agent when that one does not answer, or not what it was asked. One the login does not
+   * have is not asked again. Empty when neither answers, on a harness that is not set up, and while the companion is off; rejects once the signal aborts, or
+   * the companion is turned off.
+   */
+  ask(id: HarnessId, question: CompanionQuestion, signal: AbortSignal): Promise<string> {
+    const answer = this.#askInTurn(id, question, AbortSignal.any([signal, this.#companionOff.signal]));
+    // The server waits for its process before it stops, whatever comes of it.
+    this.#closing.add(Promise.allSettled([answer]));
+    return answer;
+  }
+
+  /** Settles once the process of each session that was closed so far has ended, and each check and question under way. */
   settled(): Promise<void> {
     return this.#closing.settled();
+  }
+
+  /** What the companion of the harness's threads runs on: the one that was picked, for as long as there is such a model. */
+  #companionModel(id: HarnessId): ModelId {
+    const picked = this.#settingsDao.get({ harness: id })?.companionModel ?? null;
+    return picked !== null && isModelOf(id, picked) ? picked : SMALL_MODEL[id];
+  }
+
+  async #askInTurn(id: HarnessId, { agentModel, isAnswer, ...question }: CompanionQuestion, signal: AbortSignal): Promise<string> {
+    const harness = this.#harnesses.get(id);
+    if (!harness || !this.has(id) || !this.isCompanionOn) {
+      return '';
+    }
+    const companionModel = this.#companionModel(id);
+    const models = new Set(this.#missingModels.has(companionModel) ? [agentModel] : [companionModel, agentModel]);
+    for (const model of models) {
+      const answer = await harness.ask({ ...question, model }, signal);
+      if (answer.type === 'answered' && isAnswer(answer.text)) {
+        return answer.text;
+      }
+      // Not what it said, which is of a thread: only how long it was.
+      const reason = answer.type === 'answered' ? `it said something else, ${String(answer.text.length)} characters long` : answer.message;
+      logger.warn({ harness: id, model, reason }, 'companion model did not answer');
+      if (answer.type === 'model_missing') {
+        this.#missingModels.add(model);
+      }
+    }
+    return '';
   }
 
   #statusOf(id: HarnessId): HarnessStatus {

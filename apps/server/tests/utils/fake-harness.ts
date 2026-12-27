@@ -7,6 +7,8 @@ import type {
   HarnessSession,
   LoginCheck,
   McpAccess,
+  ModelAnswer,
+  ModelQuestion,
   OpenMcpAccess,
   ResumeState,
   SessionEvent
@@ -81,15 +83,23 @@ export interface FakeLogin {
   checks: number;
 }
 
-/** A harness without its runtime, Claude's unless told, the sessions it started, in order, and its login, which works. */
+/** What a fake harness is asked by itself: a test can have it answer, which it does with nothing until then. */
+export interface FakeModel {
+  readonly questions: ModelQuestion[];
+  answer: (question: ModelQuestion, signal: AbortSignal) => Promise<ModelAnswer>;
+}
+
+/** A harness without its runtime, Claude's unless told, the sessions it started, in order, its login, which works, and its model. */
 export function fakeHarness(
   id: HarnessId = 'claude',
   agents: FakeHarnessSession[] = []
-): { agents: FakeHarnessSession[]; harness: Harness; login: FakeLogin } {
+): { agents: FakeHarnessSession[]; harness: Harness; login: FakeLogin; model: FakeModel } {
+  const model: FakeModel = { questions: [], answer: () => Promise.resolve({ type: 'answered', text: '' }) };
   const login: FakeLogin = { hasCredentials: true, check: 'ready', checks: 0 };
   return {
     agents,
     login,
+    model,
     harness: {
       id,
       home: `/data/${id}`,
@@ -97,6 +107,10 @@ export function fakeHarness(
       checkLogin: () => {
         login.checks += 1;
         return Promise.resolve(login.check);
+      },
+      ask: (question, signal) => {
+        model.questions.push(question);
+        return model.answer(question, signal);
       },
       start: (options) => {
         const agent = new FakeHarnessSession(id, options);
@@ -118,12 +132,13 @@ export const noMcpAccess: OpenMcpAccess = (_threadId, servers) => ({
 export function fakeHarnesses(
   db: DbClient,
   openMcpAccess: OpenMcpAccess = noMcpAccess
-): { agents: FakeHarnessSession[]; harnesses: HarnessService; logins: Record<HarnessId, FakeLogin> } {
-  const { agents, harness: claude, login: claudeLogin } = fakeHarness('claude');
-  const { harness: codex, login: codexLogin } = fakeHarness('codex', agents);
+): { agents: FakeHarnessSession[]; harnesses: HarnessService; logins: Record<HarnessId, FakeLogin>; models: Record<HarnessId, FakeModel> } {
+  const { agents, harness: claude, login: claudeLogin, model: claudeModel } = fakeHarness('claude');
+  const { harness: codex, login: codexLogin, model: codexModel } = fakeHarness('codex', agents);
   return {
     agents,
     logins: { claude: claudeLogin, codex: codexLogin },
+    models: { claude: claudeModel, codex: codexModel },
     harnesses: new HarnessService(
       db,
       {

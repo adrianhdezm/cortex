@@ -25,6 +25,14 @@ describe('query', () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
+  it('starts a thread with instructions in place of Codex’s own, and one Codex keeps nothing of', async () => {
+    const { prompt, done } = start(folder, { baseInstructions: 'Name it.', ephemeral: true });
+    prompt.close();
+    await done;
+
+    expect(requests('thread/start')[0]?.params).toMatchObject({ baseInstructions: 'Name it.', ephemeral: true });
+  });
+
   it('starts a thread in the folder with the settings given, and streams each reply as it is written', async () => {
     // Arrange
     const { prompt, events, done, turnsEnded } = start(folder, { model: 'gpt-x', developerInstructions: 'Be brief.' });

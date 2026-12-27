@@ -1,8 +1,9 @@
 import path from 'node:path';
 
 import { askStatus } from '../../../platform/lib/ask-status.ts';
-import type { Harness, HarnessSession, LoginCheck } from '../../harness.interface.ts';
+import type { Harness, HarnessSession, LoginCheck, ModelAnswer, ModelQuestion } from '../../harness.interface.ts';
 import { addressBelow, loginCheckFrom } from '../../helpers/login-check.helper.ts';
+import { askClaude } from './ask-claude.ts';
 import { type ClaudeHarnessOptions, claudeOptionsIn } from './claude-options.ts';
 import { ClaudeSession } from './claude-session.ts';
 import { ANTHROPIC_URL } from './claude.constants.ts';
@@ -35,6 +36,10 @@ export class ClaudeHarness implements Harness {
     const login: Record<string, string> = authToken === undefined ? { 'x-api-key': apiKey } : { authorization: `Bearer ${authToken}` };
     const status = await askStatus(addressBelow(baseUrl, 'v1/models?limit=1'), { ...login, 'anthropic-version': '2023-06-01' }, signal);
     return loginCheckFrom(status);
+  }
+
+  ask(question: ModelQuestion, signal: AbortSignal): Promise<ModelAnswer> {
+    return askClaude(question, signal);
   }
 
   start({ profile, cwd, readPaths, skillsFolder, mcp, ...continued }: Parameters<Harness['start']>[0]): HarnessSession {

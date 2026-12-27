@@ -238,7 +238,8 @@ describe('app', () => {
       toolCalls: [],
       isWorking: false,
       partialReply: null,
-      queuedMessages: []
+      queuedMessages: [],
+      suggestedPrompt: null
     });
     const input = page.getByRole('textbox', { name: 'Message' });
     /** Refuses the last message sent, by the id of its send. */

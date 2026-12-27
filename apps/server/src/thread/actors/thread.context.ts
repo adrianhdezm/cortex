@@ -1,9 +1,11 @@
-import type { ActorRef, ActorRefFrom, Snapshot } from 'xstate';
+import type { ActorRef, ActorRefFrom, ErrorActorEvent, Snapshot } from 'xstate';
 
 import type { QueuedMessage, SentMessage, ThreadAgent } from '@cortex/protocol';
 
 import type { AgentProfile, HarnessEvent, HarnessFailure } from '../../harness/harness.interface.ts';
 import type { HarnessService } from '../../harness/harness.service.ts';
+import type { CompanionMachine } from './companion.actor.ts';
+import type { CompanionReport } from './companion.context.ts';
 
 /** What a thread tells the actor it was started by: its status changed, which the list of threads shows. */
 export interface ThreadStatusChanged {
@@ -35,6 +37,10 @@ export interface ThreadContext extends ThreadInput {
   /** The agent that is finishing a turn after the thread was moved to another one. */
   readonly leavingAgent: ThreadAgent | undefined;
   readonly pending: Pending | undefined;
+  /** What names the thread beside its agent, once it was asked to. */
+  readonly companion: ActorRefFrom<CompanionMachine> | undefined;
+  /** How often it crashed: after `MAX_CHILD_CRASHES` the thread does without. */
+  readonly companionCrashes: number;
   /**
    * Messages that wait for the agent's turn to end, each then saved and given a turn of its own. The agent does not have them yet: it
    * would answer one within the turn it is on. Saved at once, they would come before the reply they wait for. Those that were asked
@@ -76,5 +82,7 @@ export type ThreadEvent =
   | { readonly type: 'harness_missing'; readonly message: string }
   /** Raised when something may have left the thread with nothing to do. */
   | { readonly type: 'check_idle' }
+  | CompanionReport
+  | ErrorActorEvent<unknown, 'companion'>
   | HarnessEvent
   | HarnessFailure;

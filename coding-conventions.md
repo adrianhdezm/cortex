@@ -658,6 +658,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
   too: a parent of many children writes that key as it is, and has XState's `DoneActorEvent` and `ErrorActorEvent` among its events.
   An action that throws stops its actor. The name of an event in `on` is not checked when another name beside it is right, so a
   test sends each event a machine takes.
+  In a machine with parallel regions, a transition of one region with `reenter` starts all of them anew, and ends what the others invoke.
 - **A type is in the file that defines what it is about**, as `Workspace` in `workspace.service.ts`, and an error class in an `.error.ts` of its
   own in `platform/errors/`. What a domain or another folder implements is an `.interface.ts` beside what asks for it: `Controller` and `HealthIndicator` in
   `platform/transport/http/`, `Gateway` in `platform/transport/socket/` and `Dao` in `platform/database/`.
@@ -813,6 +814,16 @@ Boundaries, enforced in the package's `eslint.config.js`:
 - **What is picked in the settings goes before `.env`**: `HarnessService` keeps it in `harness_settings`, and gives the harness of new threads and
   the model of each harness from there, or as `.env` has them when nothing is picked or what was is no longer there. So neither is fixed while the
   server runs: ask the service each time. A harness is always told its model by name, `AgentProfile.model`, and has no default of its own.
+- **What the app itself asks a model goes through `HarnessService.ask`**, as the companion of a thread does to name it and to suggest a prompt: one question, with no
+  session and no tools that run or change something. It goes to the companion model that was picked for the harness, or `SMALL_MODEL`, and
+  once more to the model of the thread's agent when that one does not answer, or answers something else than it was asked,
+  which `isAnswer` of the question tells and the log says. One the login does not have is not asked again until it is
+  picked again or the server restarts. **While the companion is turned off, no model is asked and no thread starts one**, `isCompanionOn`:
+  whatever else the companion comes to do has to hold to that. What it asks is not in a thread's tokens, which are its agent's.
+- **`threads.title_source` says who named a thread**, for `ThreadTitleService`, which gives a thread what titles it gets by itself: the start of its first `message`, the `companion`, which
+  replaces only that, or the `user`, whose title nothing replaces.
+- **`threads.suggested_prompt` is of the last turn alone**: `startTurn` and a rewind clear it, and `PromptSuggestionService` sets it. It is an
+  offer: nothing sends it, or puts it in the message box, but the user.
 - **A model is shown by its name, never as "the default".** `GET /api/harnesses` gives the model each harness runs an agent on that
   names none, also for a harness that is not set up, and the client shows that one for such an agent, as the built-in ones. The agent
   form starts on it and saves it, so an agent made there names its model.

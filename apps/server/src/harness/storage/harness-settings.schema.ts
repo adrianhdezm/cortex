@@ -9,6 +9,8 @@ export const harnessSettings = sqliteTable('harness_settings', {
   harness: text('harness', { enum: ['claude', 'codex'] as const satisfies readonly HarnessId[] }).primaryKey(),
   /** Not held to the models there are: one can be taken out of them later. */
   defaultModel: text('default_model'),
+  /** What its threads' companion runs on, held to them no more than that. */
+  companionModel: text('companion_model'),
   /** Whether new threads are with it: at most one is. */
   isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false)
 });

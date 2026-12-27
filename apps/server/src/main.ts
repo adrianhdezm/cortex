@@ -38,11 +38,13 @@ import { RepositoryService } from './project/repository.service.ts';
 import { SkillController } from './skill/skill.controller.ts';
 import { SkillService } from './skill/skill.service.ts';
 import { GitToolsController } from './thread/git-tools.controller.ts';
+import { PromptSuggestionService } from './thread/prompt-suggestion.service.ts';
 import { PullRequestService } from './thread/pull-request.service.ts';
 import { SetupService } from './thread/setup.service.ts';
 import { ThreadFileController } from './thread/thread-file.controller.ts';
 import { ThreadFileService } from './thread/thread-file.service.ts';
 import { ThreadRepositoryController } from './thread/thread-repository.controller.ts';
+import { ThreadTitleService } from './thread/thread-title.service.ts';
 import { ThreadController } from './thread/thread.controller.ts';
 import { ThreadGateway } from './thread/thread.gateway.ts';
 import { ThreadService } from './thread/thread.service.ts';
@@ -142,6 +144,7 @@ const workspaceService = new WorkspaceService(config.threads);
 const worktreeService = new WorktreeService({ db, gitService, repositoryService, workspaceService, setupService: new SetupService() });
 const pullRequestService = new PullRequestService({ db, gitService, githubService, worktreeService });
 const threadFileService = new ThreadFileService({ db, workspaceService });
+const threadTitleService = new ThreadTitleService(db, harnessService);
 const threadService = new ThreadService({
   db,
   agentService,
@@ -152,6 +155,7 @@ const threadService = new ThreadService({
   workspaceService,
   worktreeService,
   fileService: threadFileService,
+  companionServices: { titles: threadTitleService, suggestions: new PromptSuggestionService(db, harnessService) },
   notify: (connectionId, event) => {
     connections.notify(connectionId, event);
   }

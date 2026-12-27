@@ -254,7 +254,8 @@ describe('open-thread-provider', () => {
       toolCalls: [],
       isWorking: true,
       partialReply: null,
-      queuedMessages: [{ content: 'And the plan?', files: [], commandId: waitingId, isNext: false }]
+      queuedMessages: [{ content: 'And the plan?', files: [], commandId: waitingId, isNext: false }],
+      suggestedPrompt: null
     });
 
     // Act
@@ -295,7 +296,8 @@ describe('open-thread-provider', () => {
       toolCalls: [],
       isWorking: false,
       partialReply: null,
-      queuedMessages: []
+      queuedMessages: [],
+      suggestedPrompt: null
     });
 
     // Act

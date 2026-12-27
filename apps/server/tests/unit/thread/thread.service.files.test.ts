@@ -47,7 +47,7 @@ describe('thread.service, with files', () => {
   it('names a thread for the files of a first message that says nothing, and forgets the name as that is rewound', async () => {
     const { add, agents, daos, lastEventIs, liveThread, messagesOf, threadId } = withFiles();
     const file = await add('a.txt');
-    daos.threadDao.update({ id: threadId, title: 'New Thread', hasOwnTitle: false });
+    daos.threadDao.update({ id: threadId, title: 'New Thread', titleSource: 'none' });
 
     liveThread.send('', { fileIds: [file.id] });
     expect(daos.threadDao.get({ id: threadId })?.title).toBe('a.txt');

@@ -6,12 +6,13 @@ the rules for writing one.
 
 ## The design in short
 
-| Piece             | Kind        | Is for                                           | Holds                                   | In                                       |
-| ----------------- | ----------- | ------------------------------------------------ | --------------------------------------- | ---------------------------------------- |
-| `ThreadService`   | plain class | the record, and the only way to a live thread    | the registry                            | `thread/thread.service.ts`               |
-| `RegistryMachine` | machine     | everything live                                  | a reference to each live thread         | `thread/actors/thread-registry.actor.ts` |
-| `ThreadMachine`   | machine     | one thread while someone has it open or it works | its queue, its subscribers, its harness | `thread/actors/thread.actor.ts`          |
-| `HarnessMachine`  | machine     | one agent process, Claude or Codex               | what it was started with                | `harness/actors/harness.actor.ts`        |
+| Piece              | Kind        | Is for                                                                        | Holds                                   | In                                       |
+| ------------------ | ----------- | ----------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| `ThreadService`    | plain class | the record, and the only way to a live thread                                 | the registry                            | `thread/thread.service.ts`               |
+| `RegistryMachine`  | machine     | everything live                                                               | a reference to each live thread         | `thread/actors/thread-registry.actor.ts` |
+| `ThreadMachine`    | machine     | one thread while someone has it open or it works                              | its queue, its subscribers, its harness | `thread/actors/thread.actor.ts`          |
+| `HarnessMachine`   | machine     | one agent process, Claude or Codex                                            | what it was started with                | `harness/actors/harness.actor.ts`        |
+| `CompanionMachine` | machine     | small things beside the agent of one thread: it names it and suggests prompts | the id of its thread                    | `thread/actors/companion.actor.ts`       |
 
 Each machine is one `setup({ … }).createMachine({ … })` in its `.actor.ts`, with its actions and states inline. Its types are in
 `<actor>.context.ts`, and what several of its actions share is in `<actor>.utils.ts`, beside it.
@@ -67,6 +68,24 @@ thread as it is now, with the `subscribed` a client gets when it comes. The next
 the session was before the message the thread was rewound to. `ThreadService` refuses a rewind while the thread is `running`, so
 that state has no transition for it.
 
+### The companion
+
+A thread starts its companion with the first turn, for as long as it is turned on. The companion has two regions that go on by themselves,
+`naming` and `suggesting`, each `idle` or `asking`. In `asking` it invokes an actor that gets the question from a service and the answer
+from `HarnessService.ask`, for 30 s at most. It saves nothing, and only tells the thread what a model answered.
+
+- `naming`: told `name` at the start of each turn, it asks for a title when the thread is named by the start of its first message alone,
+  `title_source` being `message`. `ThreadTitleService.improve` keeps what `title_found` has, unless the user gave a title meanwhile.
+  Without an answer the next turn asks again.
+- `suggesting`: told `suggest` when a turn is `completed` and the thread becomes `idle`, it asks what the user may say next.
+  `PromptSuggestionService.keep` saves what `prompt_found` has, and subscribers get `prompt_suggested`. The next turn sends
+  `forget_suggestion`, which ends the question. The thread takes `prompt_found` in `idle` alone, as one that comes later is void.
+
+The thread can do without it. An error of the companion's, `xstate.error.actor.companion`, has the thread stop and forget it, count that
+and go on, and the next turn may start another, until there were `MAX_CHILD_CRASHES`. Another actor a thread can do without is to be
+caught the same way. `thread_rewound` stops the companion, as it may be naming the thread by a message that is gone. While it is turned
+off in the settings, `HarnessService.isCompanionOn`, no thread starts one, and a question under way ends as it is turned off.
+
 ### The harness
 
 ```mermaid
@@ -113,6 +132,9 @@ it. A fact says what happened and cannot be refused.
 | thread          | harness   | `interrupt`                          | command | nothing                                                               |
 | harness         | thread    | every `HarnessEvent`                 | fact    | as the harness gave it                                                |
 | harness         | thread    | `harness_failed`, `interrupt_failed` | fact    | a message, for the first                                              |
+| thread          | companion | `name`, `suggest`                    | command | nothing                                                               |
+| thread          | companion | `forget_suggestion`                  | command | nothing                                                               |
+| companion       | thread    | `title_found`, `prompt_found`        | fact    | `answer`, as the model gave it                                        |
 | registry        | listeners | `threads_changed`                    | fact    | nothing                                                               |
 
 The commands are the clients': `ThreadGateway` takes them from the socket and calls `ThreadService`, which sends them on. A thread actor
@@ -157,6 +179,7 @@ its own, which checks the table below again.
 | 18  | `raise` in a handler of `xstate.error.actor.<id>` turns a child's error into an event of the parent's  | holds       |
 | 19  | A transition on `xstate.done.actor.*` or `xstate.error.actor.*` takes that event of any child          | holds       |
 | 20  | TypeScript refuses an event name in `on` that the machine does not have, beside one that it has        | **differs** |
+| 21  | A transition of one parallel region with `reenter` leaves the other regions as they are                | **differs** |
 
 ### Rules that follow
 
@@ -182,6 +205,8 @@ its own, which checks the table below again.
    dropped and not passed up.
 8. **An action is given what it needs of its event as `params`.** The transition gives them, so an action cannot be put on an
    event that lacks them, where a check inside the action would only fail as the server runs.
+9. **A region of a parallel machine starts a state of its own anew without `reenter`.** With it, all regions start anew (21): the
+   companion lost the name it was asking for each time a suggestion was asked for.
 
 ## References
 

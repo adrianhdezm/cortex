@@ -1,8 +1,9 @@
 import { checkSavedLogin, hasCredentials } from '@cortex/codex-agent';
 
 import { askStatus } from '../../../platform/lib/ask-status.ts';
-import type { Harness, HarnessSession, LoginCheck } from '../../harness.interface.ts';
+import type { Harness, HarnessSession, LoginCheck, ModelAnswer, ModelQuestion } from '../../harness.interface.ts';
 import { addressBelow, loginCheckFrom } from '../../helpers/login-check.helper.ts';
+import { askCodex } from './ask-codex.ts';
 import { codexEnvironment } from './codex-environment.ts';
 import { type CodexHarnessOptions, codexOptionsIn } from './codex-options.ts';
 import { CodexSession } from './codex-session.ts';
@@ -41,6 +42,11 @@ export class CodexHarness implements Harness {
     }
     const saved = await checkSavedLogin({ cwd: this.home, env: codexEnvironment(this.home), config: CONFIG, codexPath }, signal);
     return LOGIN_CHECK[saved];
+  }
+
+  ask(question: ModelQuestion, signal: AbortSignal): Promise<ModelAnswer> {
+    const { apiKey, gateway, codexPath } = this.#options;
+    return askCodex(question, { home: this.home, apiKey, gateway, codexPath }, signal);
   }
 
   start({ profile, cwd, readPaths, skillsFolder, mcp, ...continued }: Parameters<Harness['start']>[0]): HarnessSession {

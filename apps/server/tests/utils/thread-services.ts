@@ -14,9 +14,11 @@ import { GithubService } from '../../src/project/github.service.ts';
 import { ProjectService } from '../../src/project/project.service.ts';
 import { RepositoryService } from '../../src/project/repository.service.ts';
 import { SkillService } from '../../src/skill/skill.service.ts';
+import { PromptSuggestionService } from '../../src/thread/prompt-suggestion.service.ts';
 import { PullRequestService } from '../../src/thread/pull-request.service.ts';
 import { SetupService } from '../../src/thread/setup.service.ts';
 import { ThreadFileService } from '../../src/thread/thread-file.service.ts';
+import { ThreadTitleService } from '../../src/thread/thread-title.service.ts';
 import { ThreadService } from '../../src/thread/thread.service.ts';
 import type { Workspace } from '../../src/thread/workspace.service.ts';
 import { WorktreeService } from '../../src/thread/worktree.service.ts';
@@ -168,6 +170,8 @@ export function startThreadServices({ db }: TestDb, { harnessService, workspaceS
   const worktreeService = new WorktreeService({ db, gitService, repositoryService, workspaceService, setupService: new SetupService() });
   const pullRequestService = new PullRequestService({ db, gitService, githubService, worktreeService });
   const fileService = new ThreadFileService({ db, workspaceService });
+  const titleService = new ThreadTitleService(db, harnessService);
+  const suggestionService = new PromptSuggestionService(db, harnessService);
   const threads = new ThreadService({
     db,
     agentService,
@@ -178,6 +182,7 @@ export function startThreadServices({ db }: TestDb, { harnessService, workspaceS
     workspaceService,
     worktreeService,
     fileService,
+    companionServices: { titles: titleService, suggestions: suggestionService },
     notify: (connectionId, event) => {
       connections.notify(connectionId, event);
     }
@@ -195,6 +200,8 @@ export function startThreadServices({ db }: TestDb, { harnessService, workspaceS
     worktreeService,
     pullRequestService,
     fileService,
+    titleService,
+    suggestionService,
     threads,
     connections,
     close: async () => {

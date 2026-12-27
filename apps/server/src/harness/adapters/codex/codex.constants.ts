@@ -55,6 +55,26 @@ export const CONFIG: CodexConfigObject = {
 };
 
 /**
+ * Settings of a thread that only answers one question: those of a session, without the web and the tools that run commands or go on by
+ * themselves. Codex has no way to give its model none, so its sandbox lets those that are left change nothing.
+ */
+export const QUESTION_CONFIG: CodexConfigObject = {
+  ...CONFIG,
+  web_search: 'disabled',
+  features: {
+    apps: false,
+    plugins: false,
+    shell_tool: false,
+    unified_exec: false,
+    multi_agent: false,
+    goals: false,
+    image_generation: false,
+    view_image: false,
+    hooks: false
+  }
+};
+
+/**
  * What Codex's model is told of leaving a command running, which its own instructions say nothing of. Its sandbox ends what a command
  * started with the shell of that command, and the tool has said by then that it went well: the model would say that it runs.
  */

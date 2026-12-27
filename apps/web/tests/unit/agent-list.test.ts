@@ -20,8 +20,17 @@ const agent = (name: string, isBuiltIn = false) => ({
 });
 
 const harnesses = {
-  harnesses: [{ id: 'claude' as const, status: 'ready' as const, defaultModel: 'claude-opus-5-5' as const, home: '/claude' }],
-  defaultHarness: 'claude' as const
+  harnesses: [
+    {
+      id: 'claude' as const,
+      status: 'ready' as const,
+      defaultModel: 'claude-opus-5-5' as const,
+      companionModel: 'claude-haiku-5-5' as const,
+      home: '/claude'
+    }
+  ],
+  defaultHarness: 'claude' as const,
+  isCompanionOn: true
 };
 const ready: AgentListState = { ...emptyAgentList, status: 'ready', agents: [agent('Claude', true), agent('Writer')], harnesses };
 

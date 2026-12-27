@@ -59,6 +59,14 @@ export const MODEL_NAME: Record<(typeof MODELS)[HarnessId][number], string> = {
   'gpt-5.6-luna': 'GPT-5.6 Luna'
 };
 
+/**
+ * The small model of each harness, for the small tasks the app has for a model of its own, such as naming a thread: what those run on
+ * until another is picked, and what the settings recommend.
+ */
+export const SMALL_MODEL = { claude: 'claude-haiku-5-5', codex: 'gpt-6-luna' } as const satisfies {
+  [Harness in HarnessId]: (typeof MODELS)[Harness][number];
+};
+
 /** A model of any harness; `isModelOf` says whether it is one of a given harness. */
 export const modelIdSchema = z.enum([...MODELS.claude, ...MODELS.codex]);
 export type ModelId<Harness extends HarnessId = HarnessId> = (typeof MODELS)[Harness][number];

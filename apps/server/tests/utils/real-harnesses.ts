@@ -23,6 +23,20 @@ export interface RealHarness {
   harness(folder: string): Harness;
 }
 
+/** Has the Claude Agent SDK ask the model at `url`, with a home of its own, until `vi.unstubAllEnvs`. */
+export function stubClaudeEnv(url: string, home: string): void {
+  // Nothing of a Claude Code that runs the tests: it would take itself for a part of it.
+  for (const name of Object.keys(process.env).filter((name) => name.startsWith('CLAUDE'))) {
+    vi.stubEnv(name, undefined);
+  }
+  vi.stubEnv('ANTHROPIC_AUTH_TOKEN', undefined);
+  vi.stubEnv('ANTHROPIC_API_KEY', 'not-a-key');
+  vi.stubEnv('ANTHROPIC_BASE_URL', url);
+  vi.stubEnv('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', '1');
+  // The harness sets it: this has it put back.
+  vi.stubEnv('CLAUDE_CONFIG_DIR', home);
+}
+
 /** The real Claude Agent SDK, against a model that takes the request and never answers. */
 export function realClaude(): RealHarness {
   const model = createServer(() => undefined);
@@ -32,16 +46,7 @@ export function realClaude(): RealHarness {
     async setUp(folder) {
       await new Promise<void>((resolve) => model.listen(0, '127.0.0.1', resolve));
       const at = model.address();
-      // Nothing of a Claude Code that runs the tests: it would take itself for a part of it.
-      for (const name of Object.keys(process.env).filter((name) => name.startsWith('CLAUDE'))) {
-        vi.stubEnv(name, undefined);
-      }
-      vi.stubEnv('ANTHROPIC_AUTH_TOKEN', undefined);
-      vi.stubEnv('ANTHROPIC_API_KEY', 'not-a-key');
-      vi.stubEnv('ANTHROPIC_BASE_URL', `http://127.0.0.1:${typeof at === 'object' && at ? String(at.port) : ''}`);
-      vi.stubEnv('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', '1');
-      // The harness sets it: this has it put back.
-      vi.stubEnv('CLAUDE_CONFIG_DIR', path.join(folder, 'home'));
+      stubClaudeEnv(`http://127.0.0.1:${typeof at === 'object' && at ? String(at.port) : ''}`, path.join(folder, 'home'));
     },
     async tearDown() {
       vi.unstubAllEnvs();

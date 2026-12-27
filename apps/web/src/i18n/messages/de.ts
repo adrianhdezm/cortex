@@ -374,6 +374,13 @@ export const de: Messages = {
     defaultModel: 'Standardmodell von {{name}}',
     defaultModelHint:
       'Für {{name}} und jeden Agenten ohne eigenes Modell. Offene Threads übernehmen es ab ihrer nächsten Nachricht, sofern du dort kein Modell ausgewählt hast.',
+    companion: 'Thread-Begleiter',
+    companionHint:
+      'Gibt jedem Thread einen kurzen Namen und schlägt deine nächste Nachricht vor, mit einem eigenen kleinen Modell. Namen, die du vergibst, bleiben.',
+    companionModel: 'Begleitermodell von {{name}}',
+    companionModelHint:
+      'Benennt die Threads mit {{name}} und schlägt deine nächste Nachricht vor. Ein kleines Modell genügt. Ist es nicht verfügbar, übernimmt das Modell des Agenten.',
+    recommended: 'Empfohlen',
     saveError: 'Die Einstellung konnte nicht gespeichert werden'
   },
   about: {
@@ -636,6 +643,8 @@ export const de: Messages = {
     all: 'Nachrichten',
     send: 'Senden',
     placeholder: 'Schreibe eine Nachricht...',
+    useSuggestion: 'Nehmen',
+    useSuggestionLabel: 'Vorschlag nehmen: {{prompt}}',
     placeholderWithSkills: 'Schreibe eine Nachricht oder / für einen Skill...',
     connecting: 'Verbindung wird hergestellt...',
     you: 'Du:',

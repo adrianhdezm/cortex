@@ -23,6 +23,35 @@ test.describe('threads', () => {
       await expect(main(page).getByText(WHOLE_REPLY)).toHaveCount(1);
     });
 
+    test(`names a thread with ${agent} by what its first message is about, and keeps that name`, async ({ page }) => {
+      const title = unique('Fix the login');
+      await startThread(page, agent);
+
+      await say(page, `Can you have a look at the login page? You can call this thread ${title}`);
+
+      await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
+      await expect(main(page)).toContainText('Answer 1: Can you have a look');
+      await page.reload();
+      await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
+    });
+
+    test(`suggests what to say to ${agent} next, also after a reload, and sends it only when asked to`, async ({ page }) => {
+      const box = page.getByRole('textbox', { name: 'Message' });
+      await startThread(page, agent);
+      await say(page, 'Fix the login, then suggest Add a test');
+      await expect(box).toHaveAttribute('placeholder', 'Add a test');
+      await page.reload();
+      await expect(box).toHaveAttribute('placeholder', 'Add a test');
+
+      await box.press('Tab');
+      await expect(box).toHaveValue('Add a test');
+      await expect(main(page)).not.toContainText('Answer 2');
+      await box.press('Enter');
+
+      await expect(main(page)).toContainText('Answer 2: Add a test');
+      await expect(box).not.toHaveAttribute('placeholder', 'Add a test');
+    });
+
     test(`has ${agent} answer messages that waited one by one, in order, also after a reload`, async ({ page }) => {
       await startThread(page, agent);
       await say(page, 'run: sleep 3');

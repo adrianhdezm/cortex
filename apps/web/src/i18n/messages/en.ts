@@ -369,6 +369,12 @@ export const en = {
     defaultModel: 'Default {{name}} model',
     defaultModelHint:
       'For {{name}} and any agent without a model of its own. Open threads take it from their next message, unless you picked a model there.',
+    companion: 'Thread companion',
+    companionHint: 'Gives each thread a short name and suggests your next message, with a small model of its own. A name you gave stays.',
+    companionModel: '{{name}} companion model',
+    companionModelHint:
+      'Names the threads with {{name}} and suggests your next message. A small model is enough. If it is not available, the model of the agent does it.',
+    recommended: 'Recommended',
     saveError: 'Could not save the setting'
   },
   about: {
@@ -622,6 +628,8 @@ export const en = {
     all: 'Messages',
     send: 'Send',
     placeholder: 'Type a message...',
+    useSuggestion: 'Use',
+    useSuggestionLabel: 'Use suggestion: {{prompt}}',
     placeholderWithSkills: 'Type a message, or / for a skill...',
     connecting: 'Connecting...',
     you: 'You:',

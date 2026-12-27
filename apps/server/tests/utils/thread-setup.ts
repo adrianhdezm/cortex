@@ -38,7 +38,7 @@ export function setUp({
 }: { start?: Harness['start']; title?: string; isAlone?: boolean; workspace?: Workspace } = {}) {
   const daos = testDb();
   const thread = seedThread(daos, title);
-  const { agents, harness } = fakeHarness();
+  const { agents, harness, model } = fakeHarness();
   const available = {
     harnesses: new Map([[harness.id, start ? { ...harness, start } : harness]]),
     defaultHarness: harness.id,
@@ -67,8 +67,22 @@ export function setUp({
       expect(liveThread.status).toBe(status);
     });
   const messagesOf = (threadId: string) => daos.threadMessageDao.listByThread({ threadId });
-  const { fileService } = services;
-  return { agents, daos, fileService, threadId: thread.id, events, lastEventIs, statusIs, liveThread, messagesOf, statuses };
+  const { fileService, threads } = services;
+  return {
+    agents,
+    model,
+    daos,
+    harnesses,
+    threads,
+    fileService,
+    threadId: thread.id,
+    events,
+    lastEventIs,
+    statusIs,
+    liveThread,
+    messagesOf,
+    statuses
+  };
 }
 
 /** What a client that opens the thread now is told. */

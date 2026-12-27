@@ -92,6 +92,8 @@ export interface OpenThreadState {
   readonly sentEffort: Effort | null;
   /** What holds the agent up in its turn, as a connection it has lost, until it goes on; null when nothing does. */
   readonly trouble: string | null;
+  /** What the user may want to say next, between turns; null for nothing. */
+  readonly suggestedPrompt: string | null;
 }
 
 export type OpenThreadAction =
@@ -135,7 +137,8 @@ export const noOpenThread: OpenThreadState = {
   chosenEffort: null,
   sentModel: null,
   sentEffort: null,
-  trouble: null
+  trouble: null,
+  suggestedPrompt: null
 };
 
 function closeGone(state: OpenThreadState): OpenThreadState {
@@ -362,13 +365,14 @@ function receive(current: OpenThreadState, event: ServerEvent): OpenThreadState 
   switch (event.type) {
     case 'subscribed': {
       // Also follows a reconnect, which may have missed the end of the turn, and a rewind, after which the thread holds less.
-      const { isWorking, queuedMessages } = event;
+      const { isWorking, queuedMessages, suggestedPrompt } = event;
       const received = new Set([...event.messages.map(({ commandId }) => commandId), ...queuedMessages.map(({ commandId }) => commandId)]);
       return {
         ...state,
         entries: entriesOf(event),
         status: isWorking ? 'working' : 'idle',
         queuedMessages,
+        suggestedPrompt,
         // Asked before the connection was lost, it may never have arrived: the message stays where the server says it is.
         editRequest: null,
         sentMessages: state.sentMessages.filter(({ commandId }) => !received.has(commandId)),
@@ -378,7 +382,9 @@ function receive(current: OpenThreadState, event: ServerEvent): OpenThreadState 
     case 'queue_changed':
       return changeQueue(state, event.queuedMessages);
     case 'turn_started':
-      return { ...state, status: 'working' };
+      return { ...state, status: 'working', suggestedPrompt: null };
+    case 'prompt_suggested':
+      return { ...state, suggestedPrompt: event.prompt };
     case 'turn_ended':
       return {
         ...state,
@@ -415,7 +421,8 @@ function sendMessage(state: OpenThreadState, action: Extract<OpenThreadAction, {
     sentEffort: action.effort,
     // What the message box had taken out of the queue is said again with it, as it is by now.
     editedMessage: action.isAside ? state.editedMessage : null,
-    status: state.status === 'idle' ? 'sending' : state.status
+    status: state.status === 'idle' ? 'sending' : state.status,
+    suggestedPrompt: null
   };
 }
 

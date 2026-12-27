@@ -1,4 +1,4 @@
-import type { Agent, AgentChanges, HarnessChanges, HarnessId, NewAgent } from '@cortex/protocol';
+import type { Agent, AgentChanges, CompanionChanges, HarnessChanges, HarnessId, NewAgent } from '@cortex/protocol';
 
 import type { ActionResult } from '~/lib/action-result';
 import type { AgentListState } from '~/state/agent-list/agent-list.reducer';
@@ -15,8 +15,10 @@ export interface AgentListActions {
   readonly save: (input: NewAgent, agentId?: string) => Promise<ActionResult<Agent>>;
   /** Changes only what is given of an agent, as the skills of a built-in one, of which nothing else can change. */
   readonly change: (agentId: string, changes: AgentChanges) => Promise<ActionResult<Agent>>;
-  /** Picks what threads run on unless something else is picked: the harness of new ones, or the model of a harness. */
+  /** Picks what threads run on unless something else is picked: the harness of new ones, or a model of a harness. */
   readonly changeHarness: (harnessId: HarnessId, changes: HarnessChanges) => Promise<ActionResult>;
+  /** Turns the companion of the threads on or off. */
+  readonly changeCompanion: (changes: CompanionChanges) => Promise<ActionResult>;
   /** Has the server try the login of each harness again. */
   readonly checkHarnesses: () => Promise<ActionResult>;
   readonly remove: (agentId: string) => Promise<ActionResult>;

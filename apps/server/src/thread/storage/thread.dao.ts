@@ -111,6 +111,8 @@ export class ThreadDao implements Dao<ThreadModel, CreateThreadInput, UpdateThre
         turns.reduce((sum, turn) => sum + turn[tokens], 0);
       tx.update(thread)
         .set({
+          // It followed what is taken out.
+          suggestedPrompt: null,
           inputTokens: sql`${thread.inputTokens} - ${taken('inputTokens')}`,
           cachedInputTokens: sql`${thread.cachedInputTokens} - ${taken('cachedInputTokens')}`,
           cacheWriteInputTokens: sql`${thread.cacheWriteInputTokens} - ${taken('cacheWriteInputTokens')}`,
