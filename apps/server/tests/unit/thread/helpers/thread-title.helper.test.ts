@@ -11,6 +11,10 @@ describe('thread-title.helper', () => {
     ['"Fix the login page".', 'Fix the login page'],
     ['"Login" page fix', '"Login" page fix'],
     ['Rename `useRecall`', 'Rename `useRecall`'],
+    ['Title: Reply with OK', 'Reply with OK'],
+    ['**Title:** "Reply with OK"', 'Reply with OK'],
+    ['**Título: Responder con OK**', 'Responder con OK'],
+    ['Fix page title: too long', 'Fix page title: too long'],
     ['Explain async/await in Node.js', 'Explain async/await in Node.js']
   ])('reads the title in %j', (answer, title) => {
     expect(titleFromAnswer(answer)).toBe(title);
@@ -20,6 +24,7 @@ describe('thread-title.helper', () => {
     ['nothing', ' \n'],
     ['only marks', '"."'],
     ['only a full stop', '.'],
+    ['only a label', 'Title:'],
     ['an answer to the message', 'Sure, I can help you with that. '.repeat(4)]
   ])('finds no title in %s', (_case, answer) => {
     expect(titleFromAnswer(answer)).toBeNull();

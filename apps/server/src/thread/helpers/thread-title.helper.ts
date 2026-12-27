@@ -3,6 +3,9 @@ import type { SentMessage } from '@cortex/protocol';
 import { COMPANION_READS, MAX_COMPANION_TITLE, TITLE_LENGTH, TITLE_REMINDER } from '../thread.constants.ts';
 import { withoutMarksAround } from './answer-marks.helper.ts';
 
+/** What a model may put before the title, in the languages of the app: `Title: Fix the login`. */
+const LABEL = /^\*{0,2}(?:title|título|titel)\*{0,2}:\*{0,2}\s*/i;
+
 /** The title of a thread that was given none, from its first message: what it says, or the names of its files when it says nothing. */
 export function titleFrom({ content, files }: Pick<SentMessage, 'content' | 'files'>): string {
   const title = content === '' ? files.map(({ filename }) => filename).join(', ') : content;
@@ -19,6 +22,6 @@ export function titleFromAnswer(answer: string): string | null {
   const [line = ''] = answer.trim().split('\n');
   // The full stop is in the marks or after them.
   const marked = line.replace(/^#+\s+/, '').replace(/[.\s]+$/, '');
-  const title = withoutMarksAround(marked).replace(/[.\s]+$/, '');
+  const title = withoutMarksAround(withoutMarksAround(marked).replace(LABEL, '')).replace(/[.\s]+$/, '');
   return title === '' || title.length > MAX_COMPANION_TITLE ? null : title;
 }
