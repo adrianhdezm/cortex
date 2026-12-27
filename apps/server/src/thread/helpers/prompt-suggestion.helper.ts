@@ -10,9 +10,12 @@ export function suggestionQuestion(message: string, reply: string): string {
   ].join('\n\n');
 }
 
+/** The word for no suggestion, also where a small model explains it first: in capitals, as it was asked for. */
+const NONE_SAID = new RegExp(`\\b${NO_SUGGESTION}\\b`);
+
 /** Whether the companion's model answered that nothing follows. */
 function isNone(answer: string): boolean {
-  return withoutMarksAround(answer).replace(/\.$/, '').toUpperCase() === NO_SUGGESTION;
+  return NONE_SAID.test(answer) || withoutMarksAround(answer).replace(/\.$/, '').toUpperCase() === NO_SUGGESTION;
 }
 
 /** The prompt in what the companion's model answered, without quotes around it; `null` for an answer that has none. */

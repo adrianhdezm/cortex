@@ -179,6 +179,7 @@ its own, which checks the table below again.
 | 18  | `raise` in a handler of `xstate.error.actor.<id>` turns a child's error into an event of the parent's  | holds       |
 | 19  | A transition on `xstate.done.actor.*` or `xstate.error.actor.*` takes that event of any child          | holds       |
 | 20  | TypeScript refuses an event name in `on` that the machine does not have, beside one that it has        | **differs** |
+| 21  | A transition of one parallel region with `reenter` leaves the other regions as they are                | **differs** |
 
 ### Rules that follow
 
@@ -204,6 +205,8 @@ its own, which checks the table below again.
    dropped and not passed up.
 8. **An action is given what it needs of its event as `params`.** The transition gives them, so an action cannot be put on an
    event that lacks them, where a check inside the action would only fail as the server runs.
+9. **A region of a parallel machine starts a state of its own anew without `reenter`.** With it, all regions start anew (21): the
+   companion lost the name it was asking for each time a suggestion was asked for.
 
 ## References
 

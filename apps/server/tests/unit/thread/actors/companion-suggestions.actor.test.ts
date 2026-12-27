@@ -46,6 +46,25 @@ describe('companion.actor, suggestions', () => {
     expect(model.questions[0]?.content).toMatch(/fix the login.*I have not added a test yet/s);
   });
 
+  it('still names the thread when the turn ends, and the suggestion is asked for, before the name is there', async () => {
+    // Arrange
+    const { promise, resolve } = Promise.withResolvers<ModelAnswer>();
+    const { agents, daos, lastEventIs, liveThread, model, threadId } = setUp();
+    model.answer = ({ content }) => (content.startsWith('<first-message>') ? promise : Promise.resolve(answered('Add a test for it')));
+
+    // Act
+    liveThread.send('hi');
+    agents[0]?.emit({ type: 'text', text: 'Hi! How can I help?' }, turnEnded('completed'));
+    await lastEventIs('prompt_suggested');
+    resolve(answered('Greeting'));
+
+    // Assert
+    await vi.waitFor(() => {
+      expect(daos.threadDao.get({ id: threadId })?.title).toBe('Greeting');
+    });
+    expect(model.questions).toHaveLength(2);
+  });
+
   it('takes the suggestion back as the next turn starts', async () => {
     const { lastEventIs, liveThread, saved, turn } = suggested();
     turn('fix the login');

@@ -658,6 +658,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
   too: a parent of many children writes that key as it is, and has XState's `DoneActorEvent` and `ErrorActorEvent` among its events.
   An action that throws stops its actor. The name of an event in `on` is not checked when another name beside it is right, so a
   test sends each event a machine takes.
+  In a machine with parallel regions, a transition of one region with `reenter` starts all of them anew, and ends what the others invoke.
 - **A type is in the file that defines what it is about**, as `Workspace` in `workspace.service.ts`, and an error class in an `.error.ts` of its
   own in `platform/errors/`. What a domain or another folder implements is an `.interface.ts` beside what asks for it: `Controller` and `HealthIndicator` in
   `platform/transport/http/`, `Gateway` in `platform/transport/socket/` and `Dao` in `platform/database/`.

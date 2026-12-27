@@ -71,8 +71,9 @@ export function createCompanionMachine({ titles, suggestions, harnesses }: Compa
         }
       },
       suggesting: {
-        // For the turn that ended last, whatever is asked now.
-        on: { suggest: { target: '.asking', reenter: true }, forget_suggestion: '.idle' },
+        // For the turn that ended last, whatever is asked now. Never with `reenter`: from here it starts both regions anew, and ends the
+        // question for a name.
+        on: { suggest: '.asking', forget_suggestion: '.idle' },
         initial: 'idle',
         states: {
           idle: {},
