@@ -9,7 +9,7 @@ import { realPaths } from '../../../platform/lib/real-paths.ts';
 import { MCP_PASS_VARIABLE, SANDBOX_VARIABLES } from '../../harness.constants.ts';
 import type { AgentProfile, McpAccess } from '../../harness.interface.ts';
 import { codexEnvironment } from './codex-environment.ts';
-import { CONFIG, OWN_FOLDERS, START_NEW_IF_RESUME_FAILS, SYSTEM_FOLDERS } from './codex.constants.ts';
+import { CONFIG, LEFT_RUNNING_TEXT, OWN_FOLDERS, START_NEW_IF_RESUME_FAILS, SYSTEM_FOLDERS } from './codex.constants.ts';
 
 /** What Codex logs in with and where, and the `codex` to run in place of the one `@openai/codex` installed, as tests do. */
 export interface CodexHarnessOptions extends Pick<QueryOptions, 'apiKey' | 'gateway' | 'codexPath'> {
@@ -58,7 +58,7 @@ export function codexOptionsIn(
   return {
     cwd,
     model,
-    developerInstructions: instructions,
+    developerInstructions: `${instructions}\n\n${LEFT_RUNNING_TEXT}`,
     ...(skillsRoot === undefined ? {} : { skillRoots: [skillsRoot] }),
     // Nobody can answer a question about a command, as with Claude's `dontAsk`.
     approvalPolicy: 'never',

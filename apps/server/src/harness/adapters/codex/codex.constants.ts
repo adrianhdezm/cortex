@@ -55,6 +55,13 @@ export const CONFIG: CodexConfigObject = {
 };
 
 /**
+ * What Codex's model is told of leaving a command running, which its own instructions say nothing of. Its sandbox ends what a command
+ * started with the shell of that command, and the tool has said by then that it went well: the model would say that it runs.
+ */
+export const LEFT_RUNNING_TEXT = `To leave a command running, also after your turn, run it by itself with \`exec_command\` and a short \`yield_time_ms\`. When the answer has a \`session_id\`, it goes on running, and you need not wait for it.
+Do not detach a command, as with \`&\`, \`nohup\`, \`setsid\` or \`disown\`: it is ended as soon as its shell is, without a word. Only say that a command is running when you were given its \`session_id\`.`;
+
+/**
  * What a thread is told before the list of the skills its agent has, after what Codex tells its own model of skills. Each line of the
  * list then has a name, the description that says when to use the skill, its version and its file. A thread can be told more than
  * once, as its skills can change, so it says which list counts.
