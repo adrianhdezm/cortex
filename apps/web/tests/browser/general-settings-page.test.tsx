@@ -67,6 +67,12 @@ describe('general-settings-page', () => {
     expect(changeHarness.mock.calls).toEqual([saved]);
   });
 
+  it('names the built-in agent a default model is for', async () => {
+    await show();
+
+    await expect.element(setting('Default Claude model')).toHaveAccessibleDescription(/^For Claude Agent and any agent/);
+  });
+
   it('does not offer an agent the server cannot run for new threads', async () => {
     await show({ harnesses: harnessesWith('ready', 'not_set_up') });
 

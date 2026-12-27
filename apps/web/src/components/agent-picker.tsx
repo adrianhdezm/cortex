@@ -30,7 +30,7 @@ const MANAGE = 'manage';
 
 /**
  * An agent to pick, with what it runs on; or why it cannot be picked, by how the login of its harness stands. One somebody made also says
- * whose mark it has: the name of a built-in one does.
+ * "Powered by Claude" or "Powered by Codex"; the name of a built-in one says it already.
  */
 function AgentItem({ agent }: { readonly agent: Agent }) {
   const { harnesses } = useAgentList();
@@ -87,7 +87,7 @@ export function AgentPicker() {
         variant="ghost"
         disabled
         focusableWhenDisabled
-        className="-ml-1 max-w-64 min-w-0 rounded-full border-transparent px-2 text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        className="-ml-1 max-w-64 min-w-0 shrink rounded-full border-transparent px-2 text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"
       >
         <span className="sr-only">{t('agents.ofThread')} </span>
         <HarnessIcon harness={thread.agent.harness} />
