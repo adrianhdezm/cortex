@@ -11,6 +11,7 @@ describe('setup.helper', () => {
       PATH: '/cortex/node_modules/.bin:/usr/bin:/bin',
       ANTHROPIC_API_KEY: 'x',
       OPENAI_API_KEY: 'x',
+      CORTEX_HOME: '/home/me/.cortex',
       DATABASE_URL: 'data/cortex.db',
       NODE_ENV: 'production',
       PORT: '3001',

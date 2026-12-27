@@ -51,7 +51,7 @@ describe('thread.service: the repositories of a thread', () => {
       vi.waitFor(() => {
         expect(events).toContainEqual(expect.objectContaining(event));
       });
-    return { live, id: thread.id, folder: path.join(repositories.agentFolders[0] ?? '', thread.id), events, isTold };
+    return { live, id: thread.id, folder: path.join(repositories.agentFolders[0] ?? '', thread.id, 'workspace'), events, isTold };
   };
   const agentStarts = (count = 1) =>
     vi.waitFor(() => {

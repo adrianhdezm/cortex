@@ -10,7 +10,7 @@ const [threadId, linkedId] = ['11111111-1111-4111-8111-111111111111', '22222222-
 describe('workspace.service', () => {
   let root: string;
   beforeEach(() => {
-    root = path.join(mkdtempSync(path.join(tmpdir(), 'workspace-test-')), 'workspace');
+    root = path.join(mkdtempSync(path.join(tmpdir(), 'workspace-test-')), 'threads');
   });
   afterEach(() => {
     rmSync(path.dirname(root), { recursive: true, force: true });
@@ -26,24 +26,24 @@ describe('workspace.service', () => {
     const workspace = new WorkspaceService(root);
 
     const folder = workspace.open(threadId);
-    expect(folder).toBe(path.join(root, threadId));
+    expect(folder).toBe(path.join(root, threadId, 'workspace'));
     mkdirSync(path.join(folder, 'deep'));
     expect(workspace.open(threadId)).toBe(folder);
     expect(existsSync(path.join(folder, 'deep'))).toBe(true);
 
     await workspace.remove(threadId);
-    expect(existsSync(folder)).toBe(false);
+    expect(existsSync(path.join(root, threadId))).toBe(false);
     await workspace.remove(threadId);
   });
 
-  it('has the files of a thread beside its folder, and removes them with it, also when it has no folder yet', async () => {
+  it('has the files of a thread beside its workspace, and removes them with it, also when it has no workspace yet', async () => {
     const workspace = new WorkspaceService(root);
     const folder = workspace.filesFolder(threadId);
     mkdirSync(folder, { recursive: true });
 
     await workspace.remove(threadId);
 
-    expect(folder).toBe(path.join(root, '.files', threadId));
+    expect(folder).toBe(path.join(root, threadId, 'files'));
     expect(existsSync(folder)).toBe(false);
     expect(() => workspace.filesFolder('..')).toThrow("is no thread's id");
   });
@@ -53,11 +53,13 @@ describe('workspace.service', () => {
     const elsewhere = path.join(root, 'elsewhere');
     mkdirSync(elsewhere, { recursive: true });
     symlinkSync(elsewhere, path.join(root, linkedId));
+    symlinkSync(elsewhere, path.join(workspace.open(threadId), 'link'));
 
     await expect(workspace.remove(linkedId)).rejects.toThrow("is no thread's folder");
-    await expect(workspace.remove('elsewhere')).rejects.toThrow("is no thread's folder");
-    await expect(workspace.remove('..')).rejects.toThrow("is no thread's folder");
+    await expect(workspace.remove('elsewhere')).rejects.toThrow("is no thread's id");
+    await expect(workspace.remove('..')).rejects.toThrow("is no thread's id");
 
+    await workspace.remove(threadId);
     expect(existsSync(elsewhere)).toBe(true);
   });
 
@@ -77,12 +79,12 @@ describe('workspace.service', () => {
       ]
     };
 
-    it('are laid out beside the folders of the threads, each skill in one of its own, and a script can be run', () => {
+    it('are laid out beside the workspace of the thread, each skill in one of its own, and a script can be run', () => {
       const workspace = new WorkspaceService(root);
 
       const folder = workspace.putSkills(threadId, [skill]);
 
-      expect(folder).toBe(path.join(root, '.skills', threadId, 'cortex'));
+      expect(folder).toBe(path.join(root, threadId, 'skills/cortex'));
       const inSkill = (file: string): string => path.join(folder ?? '', 'skills/release-notes', file);
       expect(readFileSync(inSkill('SKILL.md'), 'utf8')).toContain('name: release-notes');
       expect(readFileSync(inSkill('style.md'), 'utf8')).toBe('Short.');
@@ -119,7 +121,7 @@ describe('workspace.service', () => {
 
       await workspace.remove(threadId);
 
-      expect(existsSync(path.join(root, '.skills', threadId))).toBe(false);
+      expect(existsSync(path.join(root, threadId))).toBe(false);
     });
   });
 });

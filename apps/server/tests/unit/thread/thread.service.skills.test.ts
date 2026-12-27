@@ -54,7 +54,7 @@ describe('thread.service: the skills of a thread', () => {
     expect(agents[0]?.profile.skills).toEqual([
       { id: skill.id, version: 2, name: 'release-notes', description: 'Writes release notes.', invocableBy: 'anyone' }
     ]);
-    expect(agents[0]?.skillsFolder).toBe(`/workspace/.skills/${id}/cortex`);
+    expect(agents[0]?.skillsFolder).toBe(`/threads/${id}/skills/cortex`);
   });
 
   it('are told to the clients by name, with the thread and in the list of threads, and none before its first message', () => {
@@ -170,7 +170,7 @@ describe('thread.service: the skills of a thread', () => {
     expect(threads.get(id).skills.map(({ name }) => name)).toEqual(['docs', 'release-notes']);
     expect(agents[1]).toMatchObject({
       profile: { model: 'claude-opus-5-6', skills: [{ name: 'docs', description: 'Writes the docs.' }, { name: 'release-notes' }] },
-      skillsFolder: `/workspace/.skills/${id}/cortex`
+      skillsFolder: `/threads/${id}/skills/cortex`
     });
   });
 

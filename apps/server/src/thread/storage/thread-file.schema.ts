@@ -13,7 +13,7 @@ export const threadFile = sqliteTable(
     threadId: text('thread_id')
       .notNull()
       .references(() => thread.id, { onDelete: 'cascade' }),
-    // Where what is in it is, in the folder of all files. The server makes it, and no client gets it.
+    // Where what is in it is, in the folder of the thread's files. The server makes it, and no client gets it.
     key: text('key').notNull().unique(),
     filename: text('filename').notNull(),
     contentType: text('content_type').notNull(),

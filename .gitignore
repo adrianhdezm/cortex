@@ -156,7 +156,7 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# What the app keeps: threads, the agents' own folders, and the one they work in
+# What the app kept here before `CORTEX_HOME`, and where that can still be
 /data/
 
 # Vitest browser mode

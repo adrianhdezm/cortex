@@ -67,7 +67,7 @@ describe('thread file API', () => {
 
   it('deletes no file that was sent, and has none left once the thread is gone', async () => {
     const file = await add('a.txt', 'a');
-    const folder = path.join(repositories.agentFolders[0] ?? '', '.files', threadId);
+    const folder = path.join(repositories.agentFolders[0] ?? '', threadId, 'files');
     server.services.open(threadId).send('Read it', { fileIds: [file.id] });
 
     const refused = await fetch(urlOf(file.id), { method: 'DELETE' });

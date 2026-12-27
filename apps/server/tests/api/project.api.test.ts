@@ -77,7 +77,7 @@ describe('project API', () => {
         [outside.id, null]
       ])
     );
-    expect(server.removedFolders.toSorted()).toEqual([`/workspace/${one.id}`, `/workspace/${two.id}`].toSorted());
+    expect(server.removedFolders.toSorted()).toEqual([`/threads/${one.id}/workspace`, `/threads/${two.id}/workspace`].toSorted());
   });
 
   it('refuses a thread in a project that is gone', async () => {

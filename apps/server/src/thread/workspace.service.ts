@@ -4,25 +4,27 @@ import path from 'node:path';
 
 import { toSkillFolder } from './helpers/skill-folder.helper.ts';
 import type { ThreadSkillModel } from './storage/thread-skill.schema.ts';
-import { FILES_ROOT, SKILLS_FOLDER, SKILLS_ROOT, THREAD_ID_PATTERN } from './thread.constants.ts';
+import { FILES_FOLDER, SKILLS_FOLDER, SKILLS_PLUGIN, THREAD_ID_PATTERN, WORKSPACE_FOLDER } from './thread.constants.ts';
 
-/** The folder all threads work in, each in one of its own, named for its id. */
+/**
+ * What each thread has on the disk, in one folder named for its id: `workspace/`, which its agent works in, and beside it `files/` and
+ * `skills/`, which the agent reads and cannot change.
+ */
 export interface Workspace {
-  /** The folder of a thread, made when it is not there yet. It never changes: an agent is kept by where it worked. */
+  /** The folder a thread works in, made when it is not there yet. It never changes: an agent is kept by where it worked. */
   open(threadId: string): string;
   /**
    * Lays out the skills of a thread in a folder of their own, in place of what was there, and says where: each in
-   * `skills/<name>/`, with its `SKILL.md` and its files. It is not in the folder the thread works in, so its agent can read the
-   * skills and not change them. Nothing when the thread has no skills.
+   * `skills/<name>/`, with its `SKILL.md` and its files. Nothing when the thread has no skills.
    */
   putSkills(threadId: string, skills: readonly ThreadSkillModel[]): string | undefined;
-  /** Where the files are that the user gave a thread, whether or not there are any. It is not in the folder the thread works in either. */
+  /** Where the files are that the user gave a thread, whether or not there are any. */
   filesFolder(threadId: string): string;
   /** The same, made when it is not there yet: a sandbox is told of it before the first file comes. */
   openFiles(threadId: string): string;
   /** The ids of the threads that such a folder is there of, also of ones that are gone. */
   threadsWithFiles(): string[];
-  /** Removes the folder of a thread with all that is in it, that of its skills and that of its files, if they are there. */
+  /** Removes all a thread has on the disk, if it has anything. */
   remove(threadId: string): Promise<void>;
 }
 
@@ -35,16 +37,13 @@ export class WorkspaceService implements Workspace {
   }
 
   open(threadId: string): string {
-    const folder = path.join(this.#root, threadId);
+    const folder = path.join(this.#folderOf(threadId), WORKSPACE_FOLDER);
     mkdirSync(folder, { recursive: true });
     return folder;
   }
 
   putSkills(threadId: string, skills: readonly ThreadSkillModel[]): string | undefined {
-    if (!THREAD_ID_PATTERN.test(threadId)) {
-      throw new Error(`${threadId} is no thread's id`);
-    }
-    const folder = path.join(this.#root, SKILLS_ROOT, threadId, SKILLS_FOLDER);
+    const folder = path.join(this.#folderOf(threadId), SKILLS_FOLDER, SKILLS_PLUGIN);
     // Written anew each time: the database has the thread's skills, and this is only how its agent reads them.
     rmSync(folder, { recursive: true, force: true });
     if (skills.length === 0) {
@@ -65,10 +64,7 @@ export class WorkspaceService implements Workspace {
   }
 
   filesFolder(threadId: string): string {
-    if (!THREAD_ID_PATTERN.test(threadId)) {
-      throw new Error(`${threadId} is no thread's id`);
-    }
-    return path.join(this.#root, FILES_ROOT, threadId);
+    return path.join(this.#folderOf(threadId), FILES_FOLDER);
   }
 
   openFiles(threadId: string): string {
@@ -78,27 +74,26 @@ export class WorkspaceService implements Workspace {
   }
 
   threadsWithFiles(): string[] {
-    const folder = path.join(this.#root, FILES_ROOT);
-    return existsSync(folder) ? readdirSync(folder).filter((name) => THREAD_ID_PATTERN.test(name)) : [];
+    const threadIds = existsSync(this.#root) ? readdirSync(this.#root).filter((name) => THREAD_ID_PATTERN.test(name)) : [];
+    return threadIds.filter((threadId) => existsSync(this.filesFolder(threadId)));
   }
 
   async remove(threadId: string): Promise<void> {
-    const folder = path.join(this.#root, threadId);
-    if (!THREAD_ID_PATTERN.test(threadId)) {
-      throw new Error(`${folder} is no thread's folder`);
-    }
-    // A thread can have files before it has a folder, which its first session makes. No agent can write there.
-    await rm(this.filesFolder(threadId), { recursive: true, force: true });
+    const folder = this.#folderOf(threadId);
     if (!existsSync(folder)) {
       return;
     }
-    // An agent works in there: a folder it swapped for a link must not lead the removal out.
     if (realpathSync(folder) !== path.join(realpathSync(this.#root), threadId)) {
       throw new Error(`${folder} is no thread's folder`);
     }
-    // An agent that has just been stopped can still write a last file.
+    // An agent that has just been stopped can still write a last file. A link it made is removed, and not what it leads to.
     await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    // No agent can write where its skills are.
-    await rm(path.join(this.#root, SKILLS_ROOT, threadId), { recursive: true, force: true });
+  }
+
+  #folderOf(threadId: string): string {
+    if (!THREAD_ID_PATTERN.test(threadId)) {
+      throw new Error(`${threadId} is no thread's id`);
+    }
+    return path.join(this.#root, threadId);
   }
 }

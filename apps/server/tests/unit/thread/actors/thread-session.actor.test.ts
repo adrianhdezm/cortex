@@ -383,7 +383,7 @@ describe('thread.actor, its session and its agent', () => {
 
       liveThread.send('more');
 
-      expect(agents.map(({ cwd }) => cwd)).toEqual([`/workspace/${threadId}`, `/workspace/${threadId}`]);
+      expect(agents.map(({ cwd }) => cwd)).toEqual([`/threads/${threadId}/workspace`, `/threads/${threadId}/workspace`]);
     });
 
     it('is said to its agent to have no network, and what it can read, after its own instructions', () => {

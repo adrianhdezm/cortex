@@ -6,7 +6,7 @@ import { resolveFolder } from '../../../../src/platform/lib/folder.ts';
 
 describe('folder', () => {
   it.each([
-    ['data/codex', '/app/data/codex'],
+    ['data/harnesses/codex', '/app/data/harnesses/codex'],
     ['/srv/codex', '/srv/codex'],
     ['~/.codex', path.join(os.homedir(), '.codex')],
     ['~', os.homedir()]

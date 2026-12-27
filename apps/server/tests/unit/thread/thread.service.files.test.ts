@@ -27,7 +27,7 @@ describe('thread.service, with files', () => {
     const { fileService, threadId } = thread;
     const add = (name: string) => fileService.add(threadId, { filename: name, contentType: 'text/plain' }, Readable.from([name]));
     /** Where a file is by now, by its name; nothing once it is gone. */
-    const pathOf = (name: string) => globSync(path.join(root, '.files', threadId, '*', name))[0];
+    const pathOf = (name: string) => globSync(path.join(root, threadId, 'files', '*', name))[0];
     return { ...thread, add, pathOf };
   }
 
@@ -119,7 +119,7 @@ describe('thread.service, with files', () => {
 
     await expect(fileService.add(threadId, { filename: 'a.txt', contentType: 'text/plain' }, content)).rejects.toThrow('Thread not found');
 
-    expect(globSync(path.join(root, '.files', '*', '*'))).toEqual([]);
+    expect(globSync(path.join(root, '*', 'files', '*'))).toEqual([]);
   });
 
   it('clears up what a killed server left: folders no file has, and files of messages that were never saved', async () => {
@@ -129,7 +129,7 @@ describe('thread.service, with files', () => {
     liveThread.send('one', { fileIds: [said.id] });
     liveThread.send('two', { fileIds: [waiting.id] });
     fileService.attach({ files: [lost], commandId: TWO });
-    const foldersOf = (id: string) => path.join(root, '.files', id);
+    const foldersOf = (id: string) => path.join(root, id, 'files');
     mkdirSync(path.join(foldersOf(threadId), ONE));
     mkdirSync(path.join(foldersOf(TWO), ONE), { recursive: true });
 
@@ -139,7 +139,7 @@ describe('thread.service, with files', () => {
 
     // Assert
     expect(readdirSync(foldersOf(threadId))).toHaveLength(3);
-    expect(readdirSync(path.join(root, '.files'))).toEqual([threadId]);
+    expect(globSync(path.join(root, '*', 'files'))).toEqual([foldersOf(threadId)]);
     expect(daos.threadDao.get({ id: threadId })).not.toBeNull();
     fileService.remove(threadId, lost.id);
     for (const { id } of [said, waiting]) {
@@ -161,6 +161,6 @@ describe('thread.service, with files', () => {
 
     await expect(fileService.add(threadId, { filename: 'a.txt', contentType: 'text/plain' }, cut)).rejects.toThrow('did not come whole');
 
-    expect(readdirSync(path.join(root, '.files', threadId))).toEqual([]);
+    expect(readdirSync(path.join(root, threadId, 'files'))).toEqual([]);
   });
 });

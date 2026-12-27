@@ -54,17 +54,17 @@ import { WorktreeService } from './thread/worktree.service.ts';
 delete process.env.WATCH_REPORT_DEPENDENCIES;
 
 const config = readConfig();
-const { databaseFile, harnessHome } = config;
+const { databaseFile, harnessHome, keyFile } = config;
 
+// For this account alone: the threads and the transcripts are in it. Made before what is in it, which would open it to others.
+mkdirSync(config.cortexHome, { recursive: true, mode: 0o700 });
 mkdirSync(harnessHome.claude, { recursive: true });
 mkdirSync(harnessHome.codex, { recursive: true });
 
-mkdirSync(path.dirname(databaseFile), { recursive: true });
 const { sqlite, db } = createDbClient(databaseFile);
 applyMigrations(db);
 
 // Made before any agent runs, so that none finds its place empty. Without it everything works but the access tokens, which are then refused.
-const keyFile = path.join(config.cortexHome, 'secret.key');
 let secretBox: SecretBox | null = null;
 try {
   secretBox = new SecretBox(loadKey(keyFile));
@@ -74,22 +74,14 @@ try {
 
 const harnessSettings = {
   ...config,
-  // The keys, the login of GitHub, the threads, and the folder of the key of the access tokens: a server that ends as it makes the key can leave a copy there.
-  appFiles: [
-    path.join(config.root, '.env'),
-    ...config.githubLogins,
-    databaseFile,
-    `${databaseFile}-wal`,
-    `${databaseFile}-shm`,
-    config.cortexHome
-  ],
-  // What the threads have, of which an agent reads what is its own thread's.
-  threadFolders: [config.workspace, config.clones],
+  // The keys, the login of GitHub, the threads, and the key of the access tokens.
+  appFiles: [path.join(config.root, '.env'), ...config.githubLogins, databaseFile, `${databaseFile}-wal`, `${databaseFile}-shm`, keyFile],
+  // What the threads have is in it, of which an agent reads what is its own thread's.
+  threadFolders: [config.cortexHome],
   gitFiles: await gitSettingsFiles(homedir())
 };
 const harnessService = HarnessService.fromSettings(db, harnessSettings, (threadId, servers) => mcpRelayService.open(threadId, servers));
-logger.info(`Threads work in ${config.workspace}`);
-logger.info(`Claude keeps its files in ${harnessHome.claude}, Codex in ${harnessHome.codex}`);
+logger.info(`Cortex keeps what it has in ${config.cortexHome}`);
 
 const connections = new Connections();
 const skillService = new SkillService(db, {
@@ -113,7 +105,7 @@ const repositoryService = new RepositoryService({
   gitService,
   githubService,
   clonesFolder: config.clones,
-  agentFolders: [config.workspace, '/tmp', tmpdir()]
+  agentFolders: [config.threads, '/tmp', tmpdir()]
 });
 repositoryService.start();
 const accessTokenService = new AccessTokenService(db, {
@@ -146,7 +138,7 @@ const projectService = new ProjectService(db, {
     repositoryService.forgetProject(projectId);
   }
 });
-const workspaceService = new WorkspaceService(config.workspace);
+const workspaceService = new WorkspaceService(config.threads);
 const worktreeService = new WorktreeService({ db, gitService, repositoryService, workspaceService, setupService: new SetupService() });
 const pullRequestService = new PullRequestService({ db, gitService, githubService, worktreeService });
 const threadFileService = new ThreadFileService({ db, workspaceService });

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { claudeOptionsIn } from '../../../../../src/harness/adapters/claude/claude-options.ts';
 import type { AgentProfile } from '../../../../../src/harness/harness.interface.ts';
 
-const cwd = '/app/data/workspace/a';
+const cwd = '/app/data/threads/a/workspace';
 const privatePaths = ['/app/.env'];
 const profile: AgentProfile = { model: 'claude-opus-5-5', effort: null, instructions: 'Be brief.', skills: [], mcpServers: [] };
 const options = claudeOptionsIn({ cwd }, { privatePaths }, profile);
@@ -81,7 +81,7 @@ describe('claude-options', () => {
 
   it('lets the file tools write only in the thread’s folder', () => {
     expect(options.permissionMode).toBe('dontAsk');
-    expect(options.allowedTools?.filter((rule) => /^(Write|Edit)/.test(rule))).toEqual(['Edit(//app/data/workspace/a/**)']);
+    expect(options.allowedTools?.filter((rule) => /^(Write|Edit)/.test(rule))).toEqual(['Edit(//app/data/threads/a/workspace/**)']);
   });
 
   it('lets it start subagents, unasked', () => {
@@ -96,22 +96,24 @@ describe('claude-options', () => {
 
   it('lets it read its own folder, what of its thread it is given, its skills and the programs, and closes the rest', () => {
     const { settings, sandbox } = claudeOptionsIn(
-      { cwd, readPaths: ['/app/data/workspace/.files/a'], skillsFolder: '/app/skills/a/cortex' },
-      { privatePaths, closedFolders: ['/app/data/workspace'], readPaths: ['/home/me/.nvm'] },
+      { cwd, readPaths: ['/app/data/threads/a/files'], skillsFolder: '/app/data/threads/a/skills/cortex' },
+      { privatePaths, closedFolders: ['/app/data/threads'], readPaths: ['/home/me/.nvm'] },
       profile
     );
 
-    const given = ['/app/data/workspace/.files/a', '/app/skills/a/cortex', '/home/me/.nvm'];
+    const given = ['/app/data/threads/a/files', '/app/data/threads/a/skills/cortex', '/home/me/.nvm'];
     expect(settings).toMatchObject({ permissions: { blockReadsOutsideWorkingDirectories: true } });
     expect(settings).toHaveProperty('permissions.blockReadsExemptPaths', expect.arrayContaining(['/tmp', ...given]));
-    expect(sandbox?.filesystem).toMatchObject({ denyRead: ['/app/.env', '/app/data/workspace'], allowRead: [cwd, ...given] });
+    expect(sandbox?.filesystem).toMatchObject({ denyRead: ['/app/.env', '/app/data/threads'], allowRead: [cwd, ...given] });
   });
 
   it('has no skills, and no tool for them, for an agent without any, and says so: a session it continues may have had some', () => {
     expect(options.tools).not.toContain('Skill');
     expect(options).not.toHaveProperty('plugins');
     expect(options.skills).toEqual([]);
-    expect(claudeOptionsIn({ cwd, skillsFolder: '/app/skills/a/cortex' }, { privatePaths }, profile)).not.toHaveProperty('plugins');
+    expect(claudeOptionsIn({ cwd, skillsFolder: '/app/data/threads/a/skills/cortex' }, { privatePaths }, profile)).not.toHaveProperty(
+      'plugins'
+    );
   });
 
   it('reads the skills of its agent from their folder, and takes up only those, by the name of the folder', () => {
@@ -126,9 +128,13 @@ describe('claude-options', () => {
       { id: 'id-of-code-review', version: 1, name: 'code-review', description: 'Reviews a diff.', invocableBy: 'anyone' as const }
     ];
 
-    const withSkills = claudeOptionsIn({ cwd, skillsFolder: '/app/skills/a/cortex' }, { privatePaths }, { ...profile, skills });
+    const withSkills = claudeOptionsIn(
+      { cwd, skillsFolder: '/app/data/threads/a/skills/cortex' },
+      { privatePaths },
+      { ...profile, skills }
+    );
 
-    expect(withSkills.plugins).toEqual([{ type: 'local', path: '/app/skills/a/cortex' }]);
+    expect(withSkills.plugins).toEqual([{ type: 'local', path: '/app/data/threads/a/skills/cortex' }]);
     expect(withSkills.skills).toEqual(['cortex:release-notes', 'cortex:code-review']);
     expect(withSkills.tools).toEqual([...(options.tools as string[]), 'Skill']);
     expect(withSkills.allowedTools).toEqual(options.allowedTools);

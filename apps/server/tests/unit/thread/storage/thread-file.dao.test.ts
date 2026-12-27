@@ -14,7 +14,7 @@ describe('thread-file.dao', () => {
     daos.close();
   });
 
-  const create = (threadId: string, filename: string, key = `${threadId}/${crypto.randomUUID()}/${filename}`) =>
+  const create = (threadId: string, filename: string, key = `${crypto.randomUUID()}/${filename}`) =>
     fileDao.create({ threadId, key, filename, contentType: 'text/plain', size: 5 });
 
   it('keeps a file with no message, and finds it only in its own thread', () => {

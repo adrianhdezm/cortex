@@ -31,7 +31,7 @@ describe('thread API', () => {
 
     expect((await fetch(`${server.baseUrl}/api/threads/${thread.id}`, { method: 'DELETE' })).status).toBe(204);
     expect(await (await fetch(`${server.baseUrl}/api/threads`)).json()).toEqual([]);
-    expect(server.removedFolders).toEqual([`/workspace/${thread.id}`]);
+    expect(server.removedFolders).toEqual([`/threads/${thread.id}/workspace`]);
   });
 
   it('renames a thread to the title it is given, trimmed, in the list too', async () => {
