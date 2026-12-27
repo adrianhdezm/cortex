@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 
@@ -35,6 +35,8 @@ function Screen(open: Partial<OpenThreadStub>) {
 }
 
 describe('thread-page', () => {
+  afterEach(() => page.viewport(1280, 720));
+
   it('sends the trimmed draft with Enter and clears it', async () => {
     // Arrange
     const send = vi.fn();
@@ -64,9 +66,31 @@ describe('thread-page', () => {
     );
 
     // Assert
-    await expect.element(page.getByRole('button', { name: 'Agent: Claude' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Agent: Claude Agent' })).toBeVisible();
     const box = page.getByRole('textbox', { name: 'Message' }).element().closest('[data-slot=input-group]');
     expect(box && getComputedStyle(box).opacity).toBe('1');
+  });
+
+  it('cuts short the name of the agent on a phone, and not what it runs with, also once something has been said', async () => {
+    // Arrange
+    await page.viewport(360, 800);
+    const plans = threadOf(1, 'Plans');
+    const opened = { ...plans, agent: { ...plans.agent, name: 'Database migrations helper' } };
+
+    // Act
+    await render(
+      <StubContexts threads={{ threads: [opened] }} open={{ ...thread, threadId: opened.id }}>
+        <PageFrame>
+          <ThreadPage />
+        </PageFrame>
+      </StubContexts>
+    );
+
+    // Assert
+    const run = page.getByRole('button', { name: /^Model and effort/ });
+    await expect.element(run).toBeVisible();
+    const send = page.getByRole('button', { name: 'Send' });
+    expect(run.element().getBoundingClientRect().right).toBeLessThanOrEqual(send.element().getBoundingClientRect().left);
   });
 
   it('sends nothing to an agent that is not set up, says why, and keeps the draft', async () => {

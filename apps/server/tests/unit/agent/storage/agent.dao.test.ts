@@ -23,12 +23,12 @@ describe('agent.dao', () => {
     daos.agentDao.create(agentNamed('Artist'));
 
     expect(daos.agentDao.listAll().map(({ name, isBuiltIn }) => [name, isBuiltIn])).toEqual([
-      ['Claude', true],
-      ['Codex', true],
+      ['Claude Agent', true],
+      ['Codex Agent', true],
       ['Artist', false],
       ['writer', false]
     ]);
-    expect(daos.agentDao.get({ id: BUILT_IN_AGENT_ID.codex })).toMatchObject({ name: 'Codex', harness: 'codex', instructions: '' });
+    expect(daos.agentDao.get({ id: BUILT_IN_AGENT_ID.codex })).toMatchObject({ name: 'Codex Agent', harness: 'codex', instructions: '' });
   });
 
   it('finds an agent by its name in any case, and keeps two from sharing one', () => {
@@ -69,7 +69,7 @@ describe('agent.dao', () => {
         .map(({ name }) => name)
         .toSorted();
 
-    expect(names(notes)).toEqual(['Claude', 'Writer']);
+    expect(names(notes)).toEqual(['Claude Agent', 'Writer']);
     expect(names(review)).toEqual(['Reader', 'Writer']);
     expect(names('33333333-3333-4333-8333-333333333333')).toEqual([]);
     expect(daos.agentDao.get({ id: BUILT_IN_AGENT_ID.codex })?.skillIds).toEqual([]);

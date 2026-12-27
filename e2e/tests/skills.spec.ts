@@ -145,7 +145,7 @@ test.describe('skills', () => {
 
     test(`tells an agent on ${harness} of no skill when it has none`, async ({ page }) => {
       await page.goto('/');
-      await startThreadWith(page, harness);
+      await startThreadWith(page, `${harness} Agent`);
       await say(page, 'which skills');
 
       await expect(main(page)).toContainText('Answer 1: none');

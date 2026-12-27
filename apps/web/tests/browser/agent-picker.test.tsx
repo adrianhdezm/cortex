@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
@@ -31,10 +31,12 @@ const shown = () => picker().element().textContent.replace('▼', '');
 const picker = () => page.getByRole('combobox', { name: 'Agent' });
 
 describe('agent-picker', () => {
+  afterEach(() => page.viewport(1280, 720));
+
   it('shows the thread’s agent, and picks another before the first message', async () => {
     const chooseAgent = vi.fn();
     await render(<Screen open={{ chooseAgent }} />);
-    await expect.poll(shown).toBe('Claude');
+    await expect.poll(shown).toBe('Claude Agent');
 
     await picker().click();
     await page.getByRole('option', { name: 'Reviewer' }).click();
@@ -48,20 +50,22 @@ describe('agent-picker', () => {
     await expect.poll(shown).toBe('Reviewer');
   });
 
-  it('says what each agent runs on, its own or that of its harness', async () => {
+  it('says what each agent runs on, its own or that of its harness, and which harness is behind one somebody made', async () => {
     const own = { ...reviewer, model: 'gpt-6.3-astra', effort: 'xhigh' } as const;
     await render(<Screen agents={{ agents: [claude, own] }} />);
 
     await picker().click();
 
-    await expect.element(page.getByRole('option', { name: 'Claude' })).toHaveAccessibleDescription('Opus 5.5 · Medium');
-    await expect.element(page.getByRole('option', { name: 'Reviewer' })).toHaveAccessibleDescription('GPT-6.3 Astra · Extra high');
+    await expect.element(page.getByRole('option', { name: 'Claude Agent' })).toHaveAccessibleDescription('Opus 5.5 · Medium');
+    await expect
+      .element(page.getByRole('option', { name: 'Reviewer' }))
+      .toHaveAccessibleDescription('Powered by Codex · GPT-6.3 Astra · Extra high');
   });
 
   it('shows the thread’s agent disabled once something has been said', async () => {
     await render(<Screen open={{ entries: [{ role: 'user', content: 'hi' }] }} />);
 
-    await expect.element(page.getByRole('button', { name: 'Agent: Claude' })).toBeDisabled();
+    await expect.element(page.getByRole('button', { name: 'Agent: Claude Agent' })).toBeDisabled();
     expect(picker().elements()).toHaveLength(0);
   });
 
@@ -72,14 +76,14 @@ describe('agent-picker', () => {
     await picker().click();
 
     await expect.element(page.getByRole('option', { name: 'Reviewer' })).toHaveAttribute('aria-disabled', 'true');
-    await expect.element(page.getByRole('option', { name: 'Reviewer' })).toHaveAccessibleDescription('Not set up');
+    await expect.element(page.getByRole('option', { name: 'Reviewer' })).toHaveAccessibleDescription('Powered by Codex · Not set up');
     expect(page.getByRole('option', { name: /^Codex/ }).elements()).toHaveLength(0);
   });
 
   it('shows the agent of a login that is being tried, which can be picked once it works', async () => {
     const screen = await render(<Screen agents={{ harnesses: harnessesWith('ready', 'checking') }} />);
     await picker().click();
-    const codexItem = page.getByRole('option', { name: 'Codex', exact: true });
+    const codexItem = page.getByRole('option', { name: 'Codex Agent', exact: true });
     await expect.element(codexItem).toHaveAttribute('aria-disabled', 'true');
     await expect.element(codexItem).toHaveAccessibleDescription('Checking…');
 
@@ -97,6 +101,17 @@ describe('agent-picker', () => {
 
     const name = page.getByText('Helper number 12').element();
     expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  });
+
+  it('has room on a phone for all an agent runs on', async () => {
+    await page.viewport(390, 800);
+    const longest = { ...reviewer, model: 'gpt-6.3-astra', effort: 'xhigh' } as const;
+    await render(<Screen agents={{ agents: [claude, longest] }} />);
+
+    await picker().click();
+
+    const details = page.getByText('Powered by Codex · GPT-6.3 Astra · Extra high').element();
+    expect(details.scrollWidth).toBeLessThanOrEqual(details.clientWidth);
   });
 
   it('leads to the agents’ page, which picks none', async () => {

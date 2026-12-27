@@ -64,13 +64,13 @@ describe('agent-list-provider', () => {
     // Act
     requests[2]?.answer([claude, writer]);
     requests[3]?.answer(bothHarnesses);
-    await expect.poll(names).toBe('Claude, Writer');
+    await expect.poll(names).toBe('Claude Agent, Writer');
     requests[0]?.answer([claude]);
     requests[1]?.answer(bothHarnesses);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     // Assert
-    expect(names()).toBe('Claude, Writer');
+    expect(names()).toBe('Claude Agent, Writer');
   });
 
   it('changes only what it is given of an agent, and shows the agent as the server answers', async () => {

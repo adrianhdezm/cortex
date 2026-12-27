@@ -25,7 +25,7 @@ describe('thread API', () => {
     const created = await fetch(`${server.baseUrl}/api/threads`, { method: 'POST' });
     expect(created.status).toBe(201);
     const thread = threadSchema.parse(await created.json());
-    expect(thread).toMatchObject({ title: 'New Thread', agent: { name: 'Claude', harness: 'claude' } });
+    expect(thread).toMatchObject({ title: 'New Thread', agent: { name: 'Claude Agent', harness: 'claude' } });
 
     expect(await (await fetch(`${server.baseUrl}/api/threads`)).json()).toEqual([thread]);
 

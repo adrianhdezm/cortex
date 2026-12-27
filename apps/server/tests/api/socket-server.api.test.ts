@@ -46,7 +46,7 @@ describe('socket-server', () => {
         type: 'command_rejected',
         threadId,
         commandId: refused,
-        reason: 'This thread is with Codex, which cannot change once something has been said in it.'
+        reason: 'This thread is with Codex Agent, which cannot change once something has been said in it.'
       }
     ]);
     expect(client.ofType('threads_changed').length).toBeGreaterThan(0);

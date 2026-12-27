@@ -6,7 +6,7 @@ import { type Page, test as base, expect } from 'playwright/test';
 import { startFakeModels } from './fake-models.ts';
 import { RunningApp } from './running-app.ts';
 
-/** The agents a new thread can be with, as the picker names them. */
+/** What the agents run on, as the app names it. The built-in agent of each is it with "Agent" after it. */
 export const AGENTS = ['Claude', 'Codex'] as const;
 
 /** Playwright's `test`, with the app running: one for each worker, on a port and with data of its own. */
@@ -50,12 +50,12 @@ export const unique = (name: string) => `${name}-${randomUUID().slice(0, 8)}`;
 /** The page beside the sidebar: the open thread, or whichever page is open. */
 export const main = (page: Page) => page.getByRole('main');
 
-/** Opens the app and starts a thread with an agent. */
+/** Opens the app and starts a thread with a built-in agent. */
 export async function startThread(page: Page, agent: (typeof AGENTS)[number]): Promise<void> {
   await page.goto('/');
   await page.getByLabel('New Thread', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Agent' }).click();
-  await page.getByRole('option', { name: agent, exact: true }).click();
+  await page.getByRole('option', { name: `${agent} Agent`, exact: true }).click();
 }
 
 /** The button of the message box that shows the model and the effort of the next message, and opens the menu they are picked in. */

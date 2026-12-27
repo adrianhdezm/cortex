@@ -34,14 +34,14 @@ export function agentOf(digit: number, name: string, harness: HarnessId = 'claud
     instructions: '',
     skillIds: [],
     mcpServerIds: [],
-    isBuiltIn: name.toLowerCase() === harness,
+    isBuiltIn: name.toLowerCase() === `${harness} agent`,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z'
   };
 }
 
-export const claude = agentOf(1, 'Claude');
-export const codex = agentOf(2, 'Codex', 'codex');
+export const claude = agentOf(1, 'Claude Agent');
+export const codex = agentOf(2, 'Codex Agent', 'codex');
 
 export const bothHarnesses: Harnesses = {
   harnesses: [
@@ -129,7 +129,7 @@ export function threadOf(digit: number, title: string): Thread {
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     usage: { inputTokens: 0, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 0 },
-    agent: { id: claude.id, name: 'Claude', harness: 'claude' },
+    agent: { id: claude.id, name: claude.name, harness: 'claude' },
     model: 'claude-opus-5-5',
     effort: null,
     skills: [],

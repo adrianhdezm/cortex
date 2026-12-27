@@ -72,7 +72,7 @@ esac
       await page.getByRole('button', { name: `New thread in ${project}` }).click();
       await expect(main(page)).toContainText('a fresh worktree of api');
       await page.getByRole('combobox', { name: 'Agent' }).click();
-      await page.getByRole('option', { name: agent, exact: true }).click();
+      await page.getByRole('option', { name: `${agent} Agent`, exact: true }).click();
       const inRepository = 'cd api && echo changed >> README.md && git log --format=%s && git status --short && cut -c1-4 setup.log';
       await say(
         page,

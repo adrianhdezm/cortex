@@ -2,7 +2,7 @@ import { ChevronDownIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useNavigate } from 'react-router';
 
-import type { Agent } from '@cortex/protocol';
+import { type Agent, HARNESS_NAME } from '@cortex/protocol';
 
 import { HarnessIcon } from '~/components/harness-icon';
 import { Button } from '~/components/ui/button';
@@ -28,12 +28,19 @@ import { useThreadList } from '~/state/thread-list/thread-list.context';
 /** The row that leads to the agents' page, rather than picking one. No agent has it for an id. */
 const MANAGE = 'manage';
 
-/** An agent to pick, with what it runs on; or why it cannot be picked, by how the login of its harness stands. */
+/**
+ * An agent to pick, with what it runs on; or why it cannot be picked, by how the login of its harness stands. One somebody made also says
+ * "Powered by Claude" or "Powered by Codex"; the name of a built-in one says it already.
+ */
 function AgentItem({ agent }: { readonly agent: Agent }) {
   const { harnesses } = useAgentList();
   const id = useId();
   const isSetUp = isAvailable(agent, harnesses);
   const run = runOfAgent(agent, harnesses);
+  const details = [
+    agent.isBuiltIn ? undefined : t('agents.poweredBy', { name: HARNESS_NAME[agent.harness] }),
+    isSetUp ? run && formatRun(run) : t(`harness.status.${statusOf(agent.harness, harnesses) ?? 'not_set_up'}`)
+  ];
   return (
     <SelectItem
       value={agent.id}
@@ -44,12 +51,12 @@ function AgentItem({ agent }: { readonly agent: Agent }) {
     >
       <HarnessIcon harness={agent.harness} className="mt-0.5" />
       {/* Its width is set by hand, as the item does not shrink its text: what is left beside the icon. */}
-      <span className="flex max-w-56 flex-col">
+      <span className="flex max-w-68 flex-col">
         <span id={`${id}-name`} className="truncate font-medium">
           {agent.name}
         </span>
         <span id={`${id}-run`} className="truncate text-xs text-muted-foreground">
-          {isSetUp ? run && formatRun(run) : t(`harness.status.${statusOf(agent.harness, harnesses) ?? 'not_set_up'}`)}
+          {details.filter((detail) => detail !== undefined).join(' · ')}
         </span>
       </span>
     </SelectItem>
@@ -80,12 +87,12 @@ export function AgentPicker() {
         variant="ghost"
         disabled
         focusableWhenDisabled
-        className="-ml-1 max-w-64 min-w-0 rounded-full border-transparent px-2 text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        className="-ml-1 max-w-64 min-w-0 shrink rounded-full border-transparent px-2 text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50"
       >
         <span className="sr-only">{t('agents.ofThread')} </span>
         <HarnessIcon harness={thread.agent.harness} />
         <span className="truncate">{thread.agent.name}</span>
-        <ChevronDownIcon className="size-4 text-muted-foreground" />
+        <ChevronDownIcon className="size-4 text-muted-foreground max-sm:hidden" />
       </Button>
     );
   }
@@ -104,14 +111,20 @@ export function AgentPicker() {
     >
       <SelectTrigger
         aria-label={t('common.agent')}
-        className="-ml-1 max-w-64 min-w-0 rounded-full border-transparent px-2 font-medium text-foreground hover:bg-muted data-popup-open:bg-muted dark:bg-transparent dark:hover:bg-muted"
+        className="-ml-1 max-w-64 min-w-0 rounded-full border-transparent px-2 font-medium text-foreground hover:bg-muted data-popup-open:bg-muted dark:bg-transparent dark:hover:bg-muted max-sm:[&>svg]:hidden"
       >
         <SelectValue>
           <HarnessIcon harness={chosen.harness} />
           <span className="truncate">{chosen.name}</span>
         </SelectValue>
       </SelectTrigger>
-      <SelectContent side="top" align="start" sideOffset={8} alignItemWithTrigger={false} className="w-80 rounded-xl p-1.5">
+      <SelectContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        alignItemWithTrigger={false}
+        className="w-90 max-w-(--available-width) rounded-xl p-1.5"
+      >
         <SelectGroup className="p-0">
           <SelectLabel className="px-2.5 pt-1.5 pb-2">{t('agents.forWholeThread')}</SelectLabel>
           {shownAgents(agents, harnesses).map((agent) => (

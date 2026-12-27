@@ -2,7 +2,7 @@
 
 ## Agents
 
-An agent is Claude or Codex with a name, a model, an effort, instructions, skills and MCP servers of its own. Claude and Codex as they are come built in: of those, only the skills and MCP servers can be changed.
+An agent is Claude or Codex with a name, a model, an effort, instructions, skills and MCP servers of its own. Claude and Codex as they are come built in, as Claude Agent and Codex Agent: of those, only the skills and MCP servers can be changed.
 
 What a change to an agent reaches:
 
@@ -11,7 +11,7 @@ What a change to an agent reaches:
 | name, model, effort or instructions       | keep what they began with                                                                |
 | which skills it has, or what a skill says | keep what they began with, until you pick **Update skills** or switch the thread's model |
 | which MCP servers it has                  | have it too                                                                              |
-| the agent is deleted                      | go on with plain Claude or Codex, which does not remember what was said before           |
+| the agent is deleted                      | go on with Claude Agent or Codex Agent, which does not remember what was said before     |
 
 ## Skills
 

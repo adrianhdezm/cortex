@@ -120,14 +120,15 @@ export const de: Messages = {
     ofThread: 'Agent:',
     forWholeThread: 'Agent für diesen gesamten Thread',
     manage: 'Agenten verwalten…',
+    poweredBy: 'Powered by {{name}}',
     new: 'Neuer Agent',
     newHint: 'Lass die Anweisungen leer, um die der integrierten Agenten zu verwenden.',
     editHint:
       'Änderungen gelten für neue Threads. Threads, die diesen Agenten schon verwenden, bleiben, wie sie sind, bis auf seine Skills und MCP-Server.',
     deleteTitle: 'Diesen Agenten löschen',
-    deleteHint: 'Threads, die ihn schon verwenden, laufen mit Claude oder Codex ohne eigene Anweisungen weiter.',
+    deleteHint: 'Threads, die ihn schon verwenden, laufen mit dem integrierten Claude Agent oder Codex Agent weiter.',
     deleteLoss:
-      'Du kannst keinen Thread mehr mit ihm beginnen. Threads, die ihn schon verwenden, laufen mit Claude oder Codex ohne eigene Anweisungen weiter und erinnern sich nicht an das bisher Gesagte.',
+      'Du kannst keinen Thread mehr mit ihm beginnen. Threads, die ihn schon verwenden, laufen mit dem integrierten Claude Agent oder Codex Agent weiter und erinnern sich nicht an das bisher Gesagte.',
     deleteAction: 'Agenten löschen',
     notFound: 'Agent nicht gefunden',
     loadingOne: 'Agent wird geladen',

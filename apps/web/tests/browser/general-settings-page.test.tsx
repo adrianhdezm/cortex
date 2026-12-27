@@ -54,7 +54,7 @@ describe('general-settings-page', () => {
   });
 
   it.each([
-    { name: 'Agent for new threads', current: 'Claude', picked: 'Codex', saved: ['codex', { isDefault: true }] },
+    { name: 'Agent for new threads', current: 'Claude Agent', picked: 'Codex Agent', saved: ['codex', { isDefault: true }] },
     { name: 'Default Codex model', current: 'GPT-6.1 Sol', picked: 'GPT-6 Luna', saved: ['codex', { defaultModel: 'gpt-6-luna' }] }
   ])('shows $name, and saves another as it is picked', async ({ name, current, picked, saved }) => {
     const changeHarness = vi.fn(() => Promise.resolve(succeeded()));
@@ -65,6 +65,12 @@ describe('general-settings-page', () => {
     await option(picked).click();
 
     expect(changeHarness.mock.calls).toEqual([saved]);
+  });
+
+  it('names the built-in agent a default model is for', async () => {
+    await show();
+
+    await expect.element(setting('Default Claude model')).toHaveAccessibleDescription(/^For Claude Agent and any agent/);
   });
 
   it('does not offer an agent the server cannot run for new threads', async () => {

@@ -34,6 +34,11 @@ export function describeAgent(agent: Pick<Agent, 'harness' | 'model' | 'effort'>
     : `${name}, ${formatRunChange({ model: run.model, ...(run.effort === null ? {} : { effort: run.effort }) })}`;
 }
 
+/** What the built-in agent of a harness is called; the harness's own name until the agents are there. */
+export function nameOfBuiltIn(harness: HarnessId, agents: readonly Agent[]): string {
+  return agents.find((agent) => agent.isBuiltIn && agent.harness === harness)?.name ?? HARNESS_NAME[harness];
+}
+
 /** How the login of a harness stands; none before the server said. */
 export function statusOf(harness: HarnessId, harnesses: Harnesses | null): HarnessStatus | undefined {
   return harnesses?.harnesses.find(({ id }) => id === harness)?.status;

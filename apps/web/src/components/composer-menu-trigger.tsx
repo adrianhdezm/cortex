@@ -12,7 +12,10 @@ interface ComposerMenuTriggerProps {
   readonly children: ReactNode;
 }
 
-/** The button in the message box that opens a menu, and shows what is picked in it. */
+/**
+ * The button in the message box that opens a menu, and shows what is picked in it. It has no arrow on a phone, nor has the agent picker:
+ * the name of the agent needs the room.
+ */
 export function ComposerMenuTrigger({ label, className, children }: ComposerMenuTriggerProps) {
   return (
     <DropdownMenuTrigger
@@ -21,7 +24,7 @@ export function ComposerMenuTrigger({ label, className, children }: ComposerMenu
     >
       <span className="sr-only">{label}: </span>
       {children}
-      <ChevronDownIcon className="size-4 text-muted-foreground" />
+      <ChevronDownIcon className="size-4 text-muted-foreground max-sm:hidden" />
     </DropdownMenuTrigger>
   );
 }
