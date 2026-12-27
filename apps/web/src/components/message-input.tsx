@@ -29,7 +29,8 @@ const NO_SKILLS: readonly ThreadSkill[] = [];
 /**
  * Where a message is typed, in the message box. Enter sends, Shift+Enter starts a new line, and Escape stops the agent. It is ready
  * to type in once the thread is open, and again, at the end of the text, when a message from the queue is put in. Without a
- * connection it stays as it is: disabled, it would lose the cursor, and what is typed.
+ * connection it stays as it is: disabled, it would lose the cursor, and what is typed. While a message is asked out of the queue
+ * to be edited, it takes nothing until that is in.
  *
  * A `/` that starts a word opens the menu of the thread's skills over the box, which then has the arrows, Enter, Tab and Escape
  * until a skill is picked or the menu is closed: see `useSkillMenu`.
@@ -37,9 +38,12 @@ const NO_SKILLS: readonly ThreadSkill[] = [];
  * In an empty box the arrows bring back the messages sent in this thread: see `useRecall`. No menu opens on a skill one of them calls.
  */
 export function MessageInput({ value, onChange, isRecalled, onRecall, isInvalid, describedBy, editedId }: MessageInputProps) {
-  const { status, isConnected } = useOpenThread();
+  const { status, isConnected, editRequest } = useOpenThread();
   const { stop } = useOpenThreadActions();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Typed before a message from the queue is in the box, it would go to the draft that is set aside for that. It is a moment, but
+  // without a connection.
+  const isAwaitingMessage = editRequest !== null && isConnected;
   const skills = useThreadSkills();
   const menuId = useId();
   const menu = useSkillMenu({ id: menuId, text: value, skills: isRecalled ? NO_SKILLS : skills, inputRef, onChange });
@@ -68,7 +72,7 @@ export function MessageInput({ value, onChange, isRecalled, onRecall, isInvalid,
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     // While an input method is composing, Enter picks a word and Escape drops it.
-    if (event.nativeEvent.isComposing || menu.handleKeyDown(event) || recall(event)) {
+    if (event.nativeEvent.isComposing || isAwaitingMessage || menu.handleKeyDown(event) || recall(event)) {
       return;
     }
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -92,6 +96,7 @@ export function MessageInput({ value, onChange, isRecalled, onRecall, isInvalid,
         aria-describedby={describedBy.length === 0 ? undefined : describedBy.join(' ')}
         autoComplete="off"
         value={value}
+        readOnly={isAwaitingMessage}
         {...menu.inputProps}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}

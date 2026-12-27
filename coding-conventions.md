@@ -457,7 +457,7 @@ Boundaries, enforced in the package's `eslint.config.js`:
   be said in, with a dashed border, and under it whether it only waits or goes next and what can be done with it. Send now, Edit and
   Remove each ask the server, and nothing changes on the screen until it says what waits by then, with a `queue_changed` or the
   message's `message_added`: its turn may have started meanwhile. Edit takes the message out of the queue first, so that it cannot be
-  said while it is edited, with `keepFiles`, and the reducer hands it to the message box once the server says it is out. The box has it to itself: what
+  said while it is edited, with `keepFiles`, and the reducer hands it to the message box once the server says it is out. Until then the box takes nothing typed, which would go to the draft. It then has the message to itself: what
   was being written is set aside in `hooks/use-draft.ts`, and comes back once the message is sent again, changed or, with Cancel
   edit, as it was. One is edited at a time.
 - **What is in the message box is `hooks/use-message-draft.ts`'s**: the text and the files, `use-draft.ts`, and their way to the server,
