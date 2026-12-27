@@ -47,8 +47,9 @@ async function openThread(server: AppServer, options: QueryOptions): Promise<Que
   const { cwd, model, developerInstructions, sandbox, resume, resumeSessionAt } = options;
   const modelProvider = providerOf(options.gateway);
   const settings = { cwd, model, modelProvider, developerInstructions, sandbox, approvalPolicy: options.approvalPolicy ?? 'never' };
+  const starting = { ...settings, baseInstructions: options.baseInstructions, ephemeral: options.ephemeral };
   if (resume === undefined) {
-    const { thread } = await server.request('thread/start', settings);
+    const { thread } = await server.request('thread/start', starting);
     return { thread, resumeError: null, resumeFailure: null };
   }
   try {
@@ -63,7 +64,7 @@ async function openThread(server: AppServer, options: QueryOptions): Promise<Que
     if (!(err instanceof CodexRpcError) || failure === undefined || !(options.startNewIfResumeFails ?? []).includes(failure)) {
       throw err;
     }
-    const { thread } = await server.request('thread/start', settings);
+    const { thread } = await server.request('thread/start', starting);
     return { thread, resumeError: err, resumeFailure: failure };
   }
 }

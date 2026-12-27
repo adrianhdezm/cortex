@@ -53,6 +53,16 @@ function toolFor(last: string): Answer | undefined {
   return server === undefined || tool === undefined ? undefined : { type: 'call', server, tool, input };
 }
 
+/** Whether this is what the companion of a thread asks, for a title: it gives the first message in tags. */
+export function isTitleQuestion(text: string): boolean {
+  return text.startsWith('<first-message>');
+}
+
+/** The title for a first message that says `call this thread <title>`; for any other, an answer with no title in it. */
+function titleFor(question: string): string {
+  return /call this thread (.+)/.exec(question)?.[1] ?? '.';
+}
+
 /**
  * The answer to the last of the messages the model is given. `run: <command>` has the agent run it and wait for it, and
  * `leave running: <command>` go on while it runs; one that also says `slowly` has it write slowly after. `call: <server> <tool>`
@@ -63,10 +73,14 @@ function toolFor(last: string): Answer | undefined {
  * `which effort` with the effort it was asked for, or `none`, one that says `which skills` with the names of the skills it was told
  * of, or `none`, one that says `which call` with the names of the skills it was given to follow, and one that says `which servers`
  * with those of the MCP servers it was offered.
+ * What a thread's companion asks is answered with the title its first message says, if any.
  * `given` is what the tool gave that the last message had it use, once it did.
  */
 export function answerTo(messages: readonly string[], given: string | undefined, asked: Asked): Answer {
   const last = messages.at(-1) ?? '';
+  if (isTitleQuestion(last)) {
+    return { type: 'text', pieces: [titleFor(last)], pauseMs: 0 };
+  }
   const tool = given === undefined ? toolFor(last) : undefined;
   if (tool !== undefined) {
     return tool;

@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 
 import { needsSetup } from '@cortex/protocol';
 
+import { CompanionField } from '~/components/companion-field';
+import { CompanionModelField } from '~/components/companion-model-field';
 import { DefaultHarnessField } from '~/components/default-harness-field';
 import { DefaultModelField } from '~/components/default-model-field';
 import { LanguageField } from '~/components/language-field';
@@ -14,7 +16,7 @@ import { HARNESSES_PATH } from '~/paths';
 import { useAgentList, useAgentListActions } from '~/state/agent-list/agent-list.context';
 import { isNothingSetUp } from '~/state/agent-list/agent-list.selectors';
 
-/** The part of the settings with what holds for the whole app: what threads start with, the language, and whether
+/** The part of the settings with what holds for the whole app: what threads start with, their companion, the language, and whether
  * this browser tells of an agent that finished. Each is saved as it is picked. */
 export function GeneralSettingsPage() {
   const { harnesses, error } = useAgentList();
@@ -51,6 +53,15 @@ export function GeneralSettingsPage() {
             .map((harness) => (
               <DefaultModelField key={harness.id} harness={harness} />
             ))}
+        </div>
+      )}
+      {harnesses !== null && !isNothingSetUp(harnesses) && (
+        <div className="divide-y rounded-xl border">
+          <CompanionField isOn={harnesses.isCompanionOn} />
+          {harnesses.isCompanionOn &&
+            harnesses.harnesses
+              .filter(({ status }) => !needsSetup(status))
+              .map((harness) => <CompanionModelField key={harness.id} harness={harness} />)}
         </div>
       )}
       <div className="divide-y rounded-xl border">

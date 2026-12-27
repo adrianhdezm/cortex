@@ -3,7 +3,7 @@ import { type IncomingMessage, type ServerResponse, createServer } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { type Answer, type Asked, answerTo } from './model-script.ts';
+import { type Answer, type Asked, answerTo, isTitleQuestion } from './model-script.ts';
 
 /** The parts of a request to Anthropic's Messages API that are read here. */
 interface ClaudeRequest {
@@ -173,14 +173,14 @@ async function answerClaude(request: ClaudeRequest, res: ServerResponse, send: S
   send('message_stop', {});
 }
 
-/** Without what Codex says in the user's name, which is in tags. */
+/** Without what Codex says in the user's name, which is in tags, as is what the thread's companion asks. */
 function codexSteps({ input }: CodexRequest): Step[] {
   return input.flatMap(({ type, role, content = [], output }): Step[] => {
     if (type === 'custom_tool_call_output') {
       return [{ type: 'ran', output: JSON.stringify(output) }];
     }
     const text = content.map((part) => part.text ?? '').join('');
-    return type === 'message' && role === 'user' && !text.startsWith('<') ? [{ type: 'said', text }] : [];
+    return type === 'message' && role === 'user' && (!text.startsWith('<') || isTitleQuestion(text)) ? [{ type: 'said', text }] : [];
   });
 }
 

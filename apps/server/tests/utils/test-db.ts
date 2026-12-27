@@ -41,5 +41,5 @@ export function createTestDb(): TestDb {
 
 /** A thread saved straight through its DAO, untitled unless a title is given, as the registry creates one. */
 export function seedThread({ threadDao }: Pick<ThreadDaos, 'threadDao'>, title?: string): ThreadModel {
-  return threadDao.create({ title: title ?? 'New Thread', hasOwnTitle: title !== undefined });
+  return threadDao.create({ title: title ?? 'New Thread', titleSource: title === undefined ? 'none' : 'user' });
 }

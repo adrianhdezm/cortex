@@ -22,15 +22,23 @@ describe('harness API', () => {
       body: JSON.stringify(body)
     });
 
+  const turnCompanion = (body: unknown) =>
+    fetch(`${server.baseUrl}/api/harnesses`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
   it('lists the harnesses, how the login of each stands, and the one new threads run on', async () => {
     const response = await fetch(`${server.baseUrl}/api/harnesses`);
 
     expect(harnessesSchema.parse(await response.json())).toEqual({
       harnesses: [
-        { id: 'claude', status: 'ready', defaultModel: 'claude-opus-5-5', home: '/data/claude' },
-        { id: 'codex', status: 'ready', defaultModel: 'gpt-6.1-sol', home: '/data/codex' }
+        { id: 'claude', status: 'ready', defaultModel: 'claude-opus-5-5', companionModel: 'claude-haiku-5-5', home: '/data/claude' },
+        { id: 'codex', status: 'ready', defaultModel: 'gpt-6.1-sol', companionModel: 'gpt-6-luna', home: '/data/codex' }
       ],
-      defaultHarness: 'claude'
+      defaultHarness: 'claude',
+      isCompanionOn: true
     });
   });
 
@@ -54,6 +62,31 @@ describe('harness API', () => {
     threads.send(before.id, { content: 'hi', commandId: crypto.randomUUID() });
     expect(server.agents[0]?.profile.model).toBe('claude-opus-5-6');
   });
+
+  it('turns the companion of the threads off, and tells every client', async () => {
+    // Arrange
+    const client = await TestClient.connect(server.wsUrl);
+
+    // Act
+    const response = await turnCompanion({ isCompanionOn: false });
+
+    // Assert
+    expect(response.status).toBe(200);
+    expect(harnessesSchema.parse(await response.json()).isCompanionOn).toBe(false);
+    await vi.waitFor(() => {
+      expect(client.ofType('harnesses_changed')).toHaveLength(1);
+    });
+  });
+
+  it.each([{}, { isCompanionOn: 'no' }, { isCompanionOn: true, defaultModel: 'gpt-6-luna' }])(
+    'answers 400 to %j for all harnesses',
+    async (body) => {
+      const response = await turnCompanion(body);
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ status: 'error' });
+    }
+  );
 
   it('tries the logins again when asked, and tells every client when one stands otherwise', async () => {
     // Arrange
@@ -92,7 +125,8 @@ describe('harness API', () => {
     ['400 to a harness there is not', 'gemini', { isDefault: true }, 400],
     ['400 to a model there is not', 'claude', { defaultModel: 'claude-x' }, 400],
     ['400 to an unknown field', 'claude', { status: 'ready' }, 400],
-    ['409 to a model of another harness', 'codex', { defaultModel: 'claude-opus-5-6' }, 409]
+    ['409 to a model of another harness', 'codex', { defaultModel: 'claude-opus-5-6' }, 409],
+    ['409 to a companion model of another harness', 'codex', { companionModel: 'claude-haiku-5-5' }, 409]
   ])('answers %s', async (_case, id, body, status) => {
     const response = await change(id, body);
 

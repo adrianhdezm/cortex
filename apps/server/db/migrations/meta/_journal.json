@@ -141,6 +141,20 @@
       "when": 1798367407914,
       "tag": "20261227103007_built-in-agent-names",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798380300187,
+      "tag": "20261227140500_thread-companion",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798380301917,
+      "tag": "20261227140501_drop-has-own-title",
+      "breakpoints": true
     }
   ]
 }

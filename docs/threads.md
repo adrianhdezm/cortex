@@ -9,6 +9,17 @@ A thread is a conversation with one agent, which works in a folder of its own, `
 - You choose the agent before the first message, and the thread stays with it. It keeps the agent as it was then: changing the agent later is for new threads, but for its MCP servers.
 - You can change the model, to another of the same harness, and the effort at any time. The next message runs with them, and the agent still knows what was said.
 
+## Names
+
+A thread is named by the start of its first message, and a moment later its **companion** gives it a short name of what that message is about. The companion is a model of its own beside the agent: it reads the first message, or its first 4000 characters, and nothing else, has no tools that run or change anything, and never talks to the agent.
+
+- A name you give a thread stays: the companion does not change it.
+- If no model answers, the thread keeps the start of its message as its name, and the companion tries again with your next message.
+- **Settings → General → Thread companion** turns it off for all threads. No model is then asked for any of it. Threads that got no name from it while it was off get one with their next message once it is on again.
+- While it is on, you pick its model there for Claude and for Codex. It starts with a small one. If yours is not available with your login, the model of the thread's agent does it instead.
+
+Each name costs one request to the model, which is not in the tokens the thread shows.
+
 ## Files
 
 - A message can have up to 10 files, of at most 25 MB each.

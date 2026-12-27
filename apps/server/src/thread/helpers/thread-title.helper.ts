@@ -1,9 +1,24 @@
 import type { SentMessage } from '@cortex/protocol';
 
-import { TITLE_LENGTH } from '../thread.constants.ts';
+import { COMPANION_READS, MAX_COMPANION_TITLE, TITLE_LENGTH } from '../thread.constants.ts';
 
 /** The title of a thread that was given none, from its first message: what it says, or the names of its files when it says nothing. */
 export function titleFrom({ content, files }: Pick<SentMessage, 'content' | 'files'>): string {
   const title = content === '' ? files.map(({ filename }) => filename).join(', ') : content;
   return title.length > TITLE_LENGTH ? `${title.slice(0, TITLE_LENGTH)}...` : title;
+}
+
+/** What the companion is given to name a thread by: its first message, as far as it is read. */
+export function titleQuestion(content: string): string {
+  return `<first-message>\n${content.slice(0, COMPANION_READS)}\n</first-message>`;
+}
+
+/** The title in what the companion's model answered, without what models put around one; `null` for an answer that is none. */
+export function titleFromAnswer(answer: string): string | null {
+  const [line = ''] = answer.trim().split('\n');
+  const title = line
+    .replace(/^#+\s+/, '')
+    .replace(/^["'“”„«»*`]+|["'“”„«»*`.]+$/g, '')
+    .trim();
+  return title === '' || title.length > MAX_COMPANION_TITLE ? null : title;
 }

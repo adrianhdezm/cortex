@@ -34,7 +34,6 @@ import { type SavedSession, currentState, toSavedSession } from './helpers/saved
 import { type Sent, type ThreadChoice, chooseFor, effortFor, modelFor, refuseOther } from './helpers/thread-choice.helper.ts';
 import { type ThreadHistory, historyOf } from './helpers/thread-history.helper.ts';
 import { threadStatus } from './helpers/thread-status.helper.ts';
-import { titleFrom } from './helpers/thread-title.helper.ts';
 import { type ThreadDaos, createThreadDaos } from './storage/thread-daos.factory.ts';
 import { toThreadMessage } from './storage/thread-message.mapper.ts';
 import type { CreateThreadMessageInput } from './storage/thread-message.schema.ts';
@@ -44,6 +43,7 @@ import type { ThreadSkillModel, ThreadSkillSummary } from './storage/thread-skil
 import { toThread, toThreadAgentInput, toTurnModel } from './storage/thread.mapper.ts';
 import type { ThreadAgentInput, ThreadModel } from './storage/thread.schema.ts';
 import type { ThreadFileService } from './thread-file.service.ts';
+import type { ThreadTitleService } from './thread-title.service.ts';
 import { GIT_TOOLS } from './thread.constants.ts';
 import type { Workspace } from './workspace.service.ts';
 import type { WorktreeService } from './worktree.service.ts';
@@ -59,6 +59,7 @@ export interface ThreadServiceOptions {
   readonly workspaceService: Workspace;
   readonly worktreeService: WorktreeService;
   readonly fileService: ThreadFileService;
+  readonly titleService: ThreadTitleService;
   /** Tells one client what happens in a thread it follows, by the id of its connection. How it reaches the client is not the threads' to know. */
   readonly notify: (connectionId: string, event: ServerEvent) => void;
 }
@@ -85,6 +86,7 @@ export class ThreadService {
   readonly #harnessService: HarnessService;
   readonly #worktreeService: WorktreeService;
   readonly #fileService: ThreadFileService;
+  readonly #titleService: ThreadTitleService;
   /** The live threads. */
   readonly #registry: ThreadRegistry;
 
@@ -99,6 +101,7 @@ export class ThreadService {
       workspaceService,
       worktreeService,
       fileService,
+      titleService,
       notify
     } = options;
     this.#daos = createThreadDaos(db);
@@ -109,9 +112,11 @@ export class ThreadService {
     this.#harnessService = harnessService;
     this.#worktreeService = worktreeService;
     this.#fileService = fileService;
+    this.#titleService = titleService;
     // The machines save through this service, which they call only once the registry has started.
     const threadMachine = createThreadMachine({
       threads: this,
+      titles: titleService,
       harnesses: harnessService,
       workspace: workspaceService,
       worktrees: worktreeService,
@@ -290,7 +295,7 @@ export class ThreadService {
     }
     const input = {
       title: title ?? DEFAULT_TITLE,
-      hasOwnTitle: title !== undefined,
+      titleSource: title === undefined ? ('none' as const) : ('user' as const),
       projectId: projectId ?? null,
       ...toThreadAgentInput(this.#agentService.builtIn(this.#harnessService.defaultHarness))
     };
@@ -304,7 +309,7 @@ export class ThreadService {
    * there is no such thread.
    */
   rename(threadId: string, title: string): Thread {
-    const renamed = this.#daos.threadDao.update({ id: threadId, title, hasOwnTitle: true });
+    const renamed = this.#daos.threadDao.update({ id: threadId, title, titleSource: 'user' });
     this.#registry.send({ type: 'thread_updated', threadId });
     return this.#describe(renamed);
   }
@@ -484,13 +489,10 @@ export class ThreadService {
   }
 
   #keepMessage(input: CreateThreadMessageInput): Event<'message_added'> {
-    const { threadId, role, content } = input;
     const message = this.#daos.threadMessageDao.create(input);
-    const files = this.#fileService.filesOf(threadId)(message);
-    if (role === 'user' && this.find(threadId)?.hasOwnTitle === false) {
-      this.#daos.threadDao.update({ id: threadId, title: titleFrom({ content, files }), hasOwnTitle: true });
-    }
-    return { type: 'message_added', threadId, message: toThreadMessage(message, files) };
+    const files = this.#fileService.filesOf(input.threadId)(message);
+    this.#titleService.takeFrom(input, files);
+    return { type: 'message_added', threadId: input.threadId, message: toThreadMessage(message, files) };
   }
 
   /**
@@ -542,13 +544,10 @@ export class ThreadService {
    */
   #rewind(thread: ThreadModel, { message, isFirst, sendIds }: RewindTarget, keptFileIds: readonly string[] = []): void {
     const { content, seq, sessionBefore } = message;
-    const isTitled = isFirst && thread.title === titleFrom({ content, files: this.#fileService.filesOf(thread.id)(message) });
+    const files = this.#fileService.filesOf(thread.id)(message);
     this.#daos.threadDao.rewind({ id: thread.id, seq, sessionBefore });
     this.#fileService.release(thread.id, sendIds, (id) => keptFileIds.includes(id));
-    // A title the first message gave goes with it: the next first one gives another.
-    if (isTitled) {
-      this.#daos.threadDao.update({ id: thread.id, title: DEFAULT_TITLE, hasOwnTitle: false });
-    }
+    this.#titleService.forgetFirst(thread, { content, files, isFirst });
     this.#registry.send({ type: 'thread_rewound', threadId: thread.id });
   }
 

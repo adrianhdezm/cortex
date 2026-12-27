@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { HarnessStatus, TokenUsage } from '@cortex/protocol';
+import type { Effort, HarnessStatus, TokenUsage } from '@cortex/protocol';
 
 /** The variable a harness's process has the pass of its session in, `McpAccess`: a command line is there for every program to read. */
 export const MCP_PASS_VARIABLE = 'CORTEX_MCP_PASS';
@@ -113,6 +113,9 @@ export const LOGIN_LOG: Record<HarnessStatus, string> = {
   refused: 'the login was refused',
   not_set_up: 'there is no login'
 };
+
+/** The effort a model is asked one question with, `Harness.ask`: each is a small task, and someone waits for what comes of it. */
+export const QUESTION_EFFORT: Effort = 'low';
 
 /** How often the server looks whether a harness was logged in or out since. */
 export const LOGIN_WATCH_MS = 2000;

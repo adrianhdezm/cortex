@@ -43,7 +43,7 @@ A login is tried when Cortex starts, when one comes or goes, and after a turn th
 
 ## Default agent and model
 
-`DEFAULT_HARNESS`, `CLAUDE_MODEL` and `CODEX_MODEL` in `.env` name the agent and the models used when nothing else is picked. What is picked in the settings goes before them. The default model is for the built-in agents and any other without a model of its own, also in threads that have begun, unless you switched the thread to another. The models there are to choose from are in [model.ts](../packages/protocol/src/model.ts).
+`DEFAULT_HARNESS`, `CLAUDE_MODEL` and `CODEX_MODEL` in `.env` name the agent and the models used when nothing else is picked. What is picked in the settings goes before them. The default model is for the built-in agents and any other without a model of its own, also in threads that have begun, unless you switched the thread to another. The model that names the threads, for each of Claude and Codex, is picked in the settings alone, where that can also be [turned off](threads.md#names). The models there are to choose from are in [model.ts](../packages/protocol/src/model.ts).
 
 ## Folders
 

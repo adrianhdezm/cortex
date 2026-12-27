@@ -6,12 +6,13 @@ the rules for writing one.
 
 ## The design in short
 
-| Piece             | Kind        | Is for                                           | Holds                                   | In                                       |
-| ----------------- | ----------- | ------------------------------------------------ | --------------------------------------- | ---------------------------------------- |
-| `ThreadService`   | plain class | the record, and the only way to a live thread    | the registry                            | `thread/thread.service.ts`               |
-| `RegistryMachine` | machine     | everything live                                  | a reference to each live thread         | `thread/actors/thread-registry.actor.ts` |
-| `ThreadMachine`   | machine     | one thread while someone has it open or it works | its queue, its subscribers, its harness | `thread/actors/thread.actor.ts`          |
-| `HarnessMachine`  | machine     | one agent process, Claude or Codex               | what it was started with                | `harness/actors/harness.actor.ts`        |
+| Piece              | Kind        | Is for                                                   | Holds                                   | In                                       |
+| ------------------ | ----------- | -------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| `ThreadService`    | plain class | the record, and the only way to a live thread            | the registry                            | `thread/thread.service.ts`               |
+| `RegistryMachine`  | machine     | everything live                                          | a reference to each live thread         | `thread/actors/thread-registry.actor.ts` |
+| `ThreadMachine`    | machine     | one thread while someone has it open or it works         | its queue, its subscribers, its harness | `thread/actors/thread.actor.ts`          |
+| `HarnessMachine`   | machine     | one agent process, Claude or Codex                       | what it was started with                | `harness/actors/harness.actor.ts`        |
+| `CompanionMachine` | machine     | small things beside the agent of one thread: it names it | the id of its thread                    | `thread/actors/companion.actor.ts`       |
 
 Each machine is one `setup({ … }).createMachine({ … })` in its `.actor.ts`, with its actions and states inline. Its types are in
 `<actor>.context.ts`, and what several of its actions share is in `<actor>.utils.ts`, beside it.
@@ -66,6 +67,18 @@ In `idle`, `thread_rewound` ends the harness, whose session knows what was taken
 thread as it is now, with the `subscribed` a client gets when it comes. The next message starts a harness that goes back to where
 the session was before the message the thread was rewound to. `ThreadService` refuses a rewind while the thread is `running`, so
 that state has no transition for it.
+
+### The companion
+
+A thread starts its companion with the first turn that finds it named by the start of its first message alone, `title_source` being
+`message`, and tells it `name` at the start of each turn. The companion is `idle` or `naming`. In `naming` it invokes an actor that asks
+`ThreadTitleService` for the question and `HarnessService.ask` for the answer, for 30 s at most. It saves nothing: it sends the thread
+`title_found`, and `ThreadTitleService.improve` keeps the title unless the user gave one meanwhile. Without an answer the next turn asks again.
+
+The thread can do without it. An error of the companion's, `xstate.error.actor.companion`, has the thread stop and forget it, count that
+and go on, and the next turn may start another, until there were `MAX_CHILD_CRASHES`. Another actor a thread can do without is to be
+caught the same way. `thread_rewound` stops the companion, as it may be naming the thread by a message that is gone. While it is turned
+off in the settings, `HarnessService.isCompanionOn`, no thread starts one, and a question under way ends as it is turned off.
 
 ### The harness
 

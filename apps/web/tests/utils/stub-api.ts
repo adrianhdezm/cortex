@@ -45,10 +45,11 @@ export const codex = agentOf(2, 'Codex Agent', 'codex');
 
 export const bothHarnesses: Harnesses = {
   harnesses: [
-    { id: 'claude', status: 'ready', defaultModel: 'claude-opus-5-5', home: '/cortex/data/claude' },
-    { id: 'codex', status: 'ready', defaultModel: 'gpt-6.1-sol', home: '/cortex/data/codex' }
+    { id: 'claude', status: 'ready', defaultModel: 'claude-opus-5-5', companionModel: 'claude-haiku-5-5', home: '/cortex/data/claude' },
+    { id: 'codex', status: 'ready', defaultModel: 'gpt-6.1-sol', companionModel: 'gpt-6-luna', home: '/cortex/data/codex' }
   ],
-  defaultHarness: 'claude'
+  defaultHarness: 'claude',
+  isCompanionOn: true
 };
 
 /** The harnesses with their logins as given. */

@@ -55,7 +55,8 @@ describe('general-settings-page', () => {
 
   it.each([
     { name: 'Agent for new threads', current: 'Claude Agent', picked: 'Codex Agent', saved: ['codex', { isDefault: true }] },
-    { name: 'Default Codex model', current: 'GPT-6.1 Sol', picked: 'GPT-6 Luna', saved: ['codex', { defaultModel: 'gpt-6-luna' }] }
+    { name: 'Default Codex model', current: 'GPT-6.1 Sol', picked: 'GPT-6 Luna', saved: ['codex', { defaultModel: 'gpt-6-luna' }] },
+    { name: 'Codex companion model', current: 'GPT-6 Luna', picked: 'GPT-6.1 Terra', saved: ['codex', { companionModel: 'gpt-6.1-terra' }] }
   ])('shows $name, and saves another as it is picked', async ({ name, current, picked, saved }) => {
     const changeHarness = vi.fn(() => Promise.resolve(succeeded()));
     await show({ changeHarness });
@@ -65,6 +66,26 @@ describe('general-settings-page', () => {
     await option(picked).click();
 
     expect(changeHarness.mock.calls).toEqual([saved]);
+  });
+
+  it('offers a companion model for each agent only while the companion is on, and recommends a small one', async () => {
+    // Arrange
+    const changeCompanion = vi.fn(() => Promise.resolve(succeeded()));
+    const toggle = page.getByRole('switch', { name: 'Thread companion' });
+    const screen = await show({ changeCompanion });
+    await setting('Claude companion model').click();
+    await expect.element(option(/Haiku 5\.5.*Recommended/)).toBeVisible();
+    await option(/Haiku 5\.5/).click();
+
+    // Act
+    await toggle.click();
+    await screen.unmount();
+    await show({ changeCompanion, harnesses: { ...harnessesWith('ready', 'ready'), isCompanionOn: false } });
+
+    // Assert
+    expect(changeCompanion.mock.calls).toEqual([[{ isCompanionOn: false }]]);
+    await expect.element(toggle).not.toBeChecked();
+    expect(setting('Claude companion model').elements()).toHaveLength(0);
   });
 
   it('names the built-in agent a default model is for', async () => {

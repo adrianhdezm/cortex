@@ -11,7 +11,13 @@ export const thread = sqliteTable('threads', {
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
   title: text('title').notNull(),
-  hasOwnTitle: integer('has_own_title', { mode: 'boolean' }).notNull(),
+  /**
+   * Where the title is from: `none` for a thread with nothing said yet, its first `message`, the `companion`, which made a better one of
+   * that message, or the `user`, whose title nothing else changes. The default is for the threads there were before this was kept.
+   */
+  titleSource: text('title_source', { enum: ['none', 'message', 'companion', 'user'] })
+    .notNull()
+    .default('user'),
   // The project it is in; null for none. That is another domain's, so nothing here holds it to the projects there are: `ThreadService` does.
   projectId: text('project_id'),
   // Its agent, copied as the thread begins: the agent can change, and the thread goes on with this one.
@@ -48,7 +54,7 @@ export const threadIdInputSchema = z.strictObject({ id: z.uuid() });
 export const createThreadInputSchema = createInsertSchema(thread, { title: z.string().min(1).max(200) })
   .pick({
     title: true,
-    hasOwnTitle: true,
+    titleSource: true,
     projectId: true,
     agentId: true,
     agentName: true,
@@ -61,7 +67,7 @@ export const createThreadInputSchema = createInsertSchema(thread, { title: z.str
 export const updateThreadInputSchema = createUpdateSchema(thread, { title: z.string().min(1).max(200).optional() })
   .pick({
     title: true,
-    hasOwnTitle: true,
+    titleSource: true,
     agentId: true,
     agentName: true,
     harness: true,

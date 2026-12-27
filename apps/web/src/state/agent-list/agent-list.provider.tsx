@@ -69,7 +69,7 @@ export function AgentListProvider({ children }: { readonly children: ReactNode }
     [markChanged]
   );
 
-  const { changeHarness, checkHarnesses } = useHarnessActions(dispatch, markChanged);
+  const { changeHarness, changeCompanion, checkHarnesses } = useHarnessActions(dispatch, markChanged);
 
   const remove = useCallback(
     async (agentId: string) => {
@@ -88,8 +88,8 @@ export function AgentListProvider({ children }: { readonly children: ReactNode }
   );
 
   const actions = useMemo(
-    () => ({ refresh, save, change, changeHarness, checkHarnesses, remove }),
-    [refresh, save, change, changeHarness, checkHarnesses, remove]
+    () => ({ refresh, save, change, changeHarness, changeCompanion, checkHarnesses, remove }),
+    [refresh, save, change, changeHarness, changeCompanion, checkHarnesses, remove]
   );
 
   return (

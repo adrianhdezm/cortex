@@ -20,6 +20,10 @@ export interface QueryOptions {
   readonly gateway?: CodexGateway;
   /** Instructions on top of Codex's own, as the developer's. */
   readonly developerInstructions?: string;
+  /** Instructions in place of Codex's own, for a thread that is started. */
+  readonly baseInstructions?: string;
+  /** Has Codex write nothing of a thread that is started to its home: no later query can resume it. */
+  readonly ephemeral?: boolean;
   /** `never` unless set: this client answers no approval request, and refuses any that comes. */
   readonly approvalPolicy?: AskForApproval;
   /** One of Codex's own sandboxes, when `permissions` says nothing. */

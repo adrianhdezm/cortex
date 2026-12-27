@@ -1,4 +1,4 @@
-import { type HarnessChanges, type HarnessId, type Harnesses, harnessesSchema } from '@cortex/protocol';
+import { type CompanionChanges, type HarnessChanges, type HarnessId, type Harnesses, harnessesSchema } from '@cortex/protocol';
 
 import { type HttpClient, httpClient } from '~/lib/http-client';
 
@@ -22,5 +22,10 @@ export class HarnessService {
   /** Changes a default, and gives every harness: one that becomes the default takes the place of another. */
   update(harnessId: HarnessId, changes: HarnessChanges): Promise<Harnesses> {
     return this.#http.patch(`/api/harnesses/${harnessId}`, harnessesSchema, changes);
+  }
+
+  /** Turns the companion of every thread on or off. */
+  updateCompanion(changes: CompanionChanges): Promise<Harnesses> {
+    return this.#http.patch('/api/harnesses', harnessesSchema, changes);
   }
 }

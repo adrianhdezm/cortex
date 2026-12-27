@@ -16,13 +16,13 @@ describe('thread.dao', () => {
   });
 
   it('creates a thread on Claude unless told, with no tokens, nothing seen or finished, and no turn under way', () => {
-    const thread = daos.threadDao.create({ title: 'Plans', hasOwnTitle: true });
+    const thread = daos.threadDao.create({ title: 'Plans', titleSource: 'user' });
 
     expect(daos.threadDao.get(thread)).toEqual({
       id: thread.id,
       title: 'Plans',
       projectId: null,
-      hasOwnTitle: true,
+      titleSource: 'user',
       agentId: BUILT_IN_AGENT_ID.claude,
       agentName: 'Claude',
       harness: 'claude',
@@ -69,9 +69,9 @@ describe('thread.dao', () => {
   it('changes only what it is given', () => {
     const thread = seedThread(daos);
 
-    const updated = daos.threadDao.update({ id: thread.id, title: 'Renamed', hasOwnTitle: true });
+    const updated = daos.threadDao.update({ id: thread.id, title: 'Renamed', titleSource: 'user' });
 
-    expect(updated).toEqual({ ...thread, title: 'Renamed', hasOwnTitle: true });
+    expect(updated).toEqual({ ...thread, title: 'Renamed', titleSource: 'user' });
   });
 
   it('deletes a thread with its messages and turns', () => {
